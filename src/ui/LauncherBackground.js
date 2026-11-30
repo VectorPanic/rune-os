@@ -173,7 +173,7 @@ runeos.ui.LauncherBackground.prototype.m_construct = function(options) {
 };
 
 /**
- * Places broad fields on opposing sides with gentle independent vertical drift.
+ * Places the warm glow below the category header and the cool glow opposite it.
  *
  * @param {CanvasRenderingContext2D} context Destination context.
  *
@@ -184,10 +184,10 @@ runeos.ui.LauncherBackground.prototype.m_renderFields = function(context) {
     var phase = this.m_elapsed / this.m_config.periodMs * Math.PI * 2;
     var travel = this.m_config.travelRatio;
     var radius = Math.max(this.width, this.height) * this.m_config.radiusRatio;
-    var firstX = this.width * (0.24 + Math.sin(phase) * travel);
-    var firstY = this.height * (0.38 + Math.cos(phase) * travel * 0.5);
-    var secondX = this.width * (0.76 - Math.sin(phase) * travel);
-    var secondY = this.height * (0.64 + Math.sin(phase + 1.2) * travel * 0.5);
+    var firstX = this.width * (0.16 + Math.sin(phase) * travel);
+    var firstY = this.height * (0.28 + Math.cos(phase) * travel * 0.5);
+    var secondX = this.width * (0.85 - Math.sin(phase) * travel);
+    var secondY = this.height * (0.17 + Math.sin(phase + 1.2) * travel * 0.5);
     this.m_renderField(context, firstX, firstY, radius, this.m_config.color);
     this.m_renderField(context, secondX, secondY, radius * 0.85, this.m_config.secondaryColor);
 };

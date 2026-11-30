@@ -475,8 +475,9 @@ runeos.ui.tilemap.Tile.prototype.setLabels = function(values) {
  */
 runeos.ui.tilemap.Tile.prototype.render = function() {
     this.m_syncLabels();
-    runeos.display.DisplayObject.prototype.render.call(this);
+    this.m_renderSurface();
     this.m_renderAtlas();
+    this.m_drawPlaceholderOutline();
     this.m_labels.render(this["canvas"]);
     this.m_renderChildren();
     this.m_drawFocusOutline();
@@ -592,8 +593,56 @@ runeos.ui.tilemap.Tile.prototype.m_syncLabels = function() {
     labels.selected = this.selected;
     labels.width = this.width;
     labels.height = this.height;
-    labels.backgroundColor = this.backgroundColor;
     labels.imageOpacity = this.m_atlas["opacity"];
+    labels.backgroundColor = labels.imageOpacity >= 0.5 ?
+        this.backgroundColor : this.m_config.backgroundColor;
+};
+
+/**
+ * Fills the placeholder and blends in the game's artwork background.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.tilemap.Tile.prototype.m_renderSurface = function() {
+    var canvas = this["canvas"];
+    var background = this.m_config.backgroundColor;
+    canvas.resize(this.width, this.height);
+    canvas.clear();
+    canvas.drawFill(background);
+
+    var opacity = this.m_atlas["opacity"];
+    if (opacity <= 0 || !this.backgroundColor || this.backgroundColor === background) return;
+    var context = canvas["context"];
+    context.save();
+    try {
+        context.globalAlpha *= opacity;
+        canvas.drawFill(this.backgroundColor);
+    } finally {
+        context.restore();
+    }
+};
+
+/**
+ * Fades the placeholder outline out as the artwork appears.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.tilemap.Tile.prototype.m_drawPlaceholderOutline = function() {
+    var opacity = this.m_atlas["opacity"];
+    if (opacity >= 1 || this.width < 1 || this.height < 1) return;
+
+    var context = this["canvas"]["context"];
+    context.save();
+    try {
+        context.globalAlpha *= 1 - opacity;
+        context.strokeStyle = this.m_config.placeholderBorderColor;
+        context.lineWidth = 1;
+        context.strokeRect(0.5, 0.5, this.width - 1, this.height - 1);
+    } finally {
+        context.restore();
+    }
 };
 
 /**

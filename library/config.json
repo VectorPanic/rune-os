@@ -37,7 +37,6 @@
   },
   "launcherBackground": {
     "enabled": true,
-    "fieldOpacity": 0.150,
     "periodMs": 25000
   },
   "screensaverCredits": {

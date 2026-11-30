@@ -179,6 +179,20 @@ runeos.system.Config = function(options) {
 runeos.system.Config.SHELL_BACKGROUND = "#101722";
 
 /**
+ * Shared surface color for Rune OS panels and card placeholders.
+ *
+ * @constant {string}
+ */
+runeos.system.Config.PANEL_BACKGROUND = "#151c28";
+
+/**
+ * Shared divider and outline color for passive surfaces.
+ *
+ * @constant {string}
+ */
+runeos.system.Config.PANEL_BORDER = "#35465e";
+
+/**
  * Default duration for revealing an OS screen.
  *
  * @constant {number}
@@ -224,8 +238,8 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
         screensaverEnabled: true,
         screensaverDelayMs: 30000,
         backgroundColor: runeos.system.Config.SHELL_BACKGROUND,
-        headerBackgroundColor: "#151c28",
-        headerDividerColor: "#35465e",
+        headerBackgroundColor: runeos.system.Config.PANEL_BACKGROUND,
+        headerDividerColor: runeos.system.Config.PANEL_BORDER,
         headerMutedColor: "#b4c1d3",
         headerAccentColor: "#ff7078",
         menuBarHeightPx: 68,
@@ -250,18 +264,19 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
     },
     launcherBackground: {
         enabled: true,
-        fieldOpacity: 0.12,
+        fieldOpacity: 0.55,
         periodMs: 90000,
         radiusRatio: 0.7,
         travelRatio: 0.12,
-        color: "#31577f",
-        secondaryColor: "#28476b"
+        color: "#60283c",
+        secondaryColor: "#203451"
     },
     tiles: {
         sizePx: 216,
         paddingPx: 10,
         columns: 3,
-        backgroundColor: "#26354a",
+        backgroundColor: runeos.system.Config.PANEL_BACKGROUND,
+        placeholderBorderColor: runeos.system.Config.PANEL_BORDER,
         selectedScale: 1.25,
         selectionTransitionMs: 200,
         selectionOvershoot: 1.2,
@@ -285,7 +300,7 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
         labelGradientPaddingPx: 24,
         labelImageTextColor: "#ffffff",
         labelAccentColor: "#ff7078",
-        stageBackgroundColor: "#151c28",
+        stageBackgroundColor: runeos.system.Config.PANEL_BACKGROUND,
         badgeBorderColor: "#63758f",
         badgeTextColor: "#ffffff",
         stagePaddingPx: 6,
@@ -456,8 +471,8 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
         libraryUpToDate: "Library is up to date.",
         syncError: "Couldn’t sync the library. Retrying automatically.",
         noAvailableGames: "No games available. Check the library settings.",
-        backgroundColor: "#151c28",
-        borderColor: "#63758f",
+        backgroundColor: runeos.system.Config.PANEL_BACKGROUND,
+        borderColor: runeos.system.Config.PANEL_BORDER,
         progressColor: "#ff7078",
         successColor: "#91e3c3",
         errorColor: "#f1afb4",
