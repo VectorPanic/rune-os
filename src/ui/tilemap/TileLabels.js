@@ -65,6 +65,13 @@ runeos.ui.tilemap.TileLabels = function(options) {
     this.badgeText = "";
 
     /**
+     * Mode badges displayed when the tile has focus.
+     *
+     * @type {!Array.<string>}
+     */
+    this.modeLabels = [];
+
+    /**
      * Whether this card is selected.
      *
      * @type {boolean}
@@ -174,6 +181,14 @@ runeos.ui.tilemap.TileLabels = function(options) {
      * @private
      */
     this.m_badgeField = null;
+
+    /**
+     * Reusable text fields for the supported mode badges.
+     *
+     * @type {!Array.<runeos.text.TextField>}
+     * @private
+     */
+    this.m_modeFields = [];
 
     /**
      * Supporting description, visible only on the selected Tile.
@@ -349,9 +364,9 @@ runeos.ui.tilemap.TileLabels.prototype.refresh = function() {
     var padding = this.m_config.labelPaddingPx;
     var width = Math.max(0, this.width - 2 * padding);
     var bottom = this.height - this.m_config.metadataBottomPaddingPx;
+    this.m_updateBadges(padding);
     this.m_updateDescription(padding, width, bottom);
     this.m_updateLayout(padding, width, bottom);
-    this.m_updateBadge(padding);
 };
 
 /**
@@ -380,8 +395,10 @@ runeos.ui.tilemap.TileLabels.prototype.render = function(canvas) {
     if (this.m_disposed) return;
     this.refresh();
     this.m_renderLabelBackdrop(canvas["context"]);
-    this.m_renderLabelBackground(canvas["context"], this.m_badgeField, this.m_config.stagePaddingPx, 1);
-    this.m_renderLabelBackground(canvas["context"], this.m_subtitleField, this.m_config.stagePaddingPx / 2, 1);
+    this.m_drawBadge(canvas["context"], this.m_badgeField, this.m_config.labelAccentColor);
+    this.m_modeFields.forEach(function(field) {
+        this.m_drawBadge(canvas["context"], field, this.m_config.badgeBorderColor);
+    }, this);
     for (var i = 0; i < this.m_fields.length; i++) canvas.renderDisplayObject(this.m_fields[i]);
 };
 
@@ -426,7 +443,9 @@ runeos.ui.tilemap.TileLabels.prototype.m_constructFields = function() {
     this.m_subtitleField = this.m_createField("studio");
     this.m_descriptionField = this.m_createField("reason");
     this.m_badgeField = this.m_createField("stage");
-    this.m_fields = [this.m_titleField, this.m_metadataField, this.m_subtitleField, this.m_descriptionField, this.m_badgeField];
+    this.m_modeFields = [this.m_createField("stage"), this.m_createField("stage")];
+    this.m_fields = [this.m_titleField, this.m_metadataField, this.m_subtitleField,
+        this.m_descriptionField, this.m_badgeField].concat(this.m_modeFields);
 };
 
 /**
@@ -446,22 +465,46 @@ runeos.ui.tilemap.TileLabels.prototype.m_createField = function(role, options) {
 };
 
 /**
- * Shows a supplied badge independently of selection and follows Tile dimensions.
+ * Lays out the stage and mode badges in a shared row.
  *
- * @param {number} padding Shared label margin.
+ * @param {number} inset Card inset.
  *
  * @returns {undefined}
  * @private
  */
-runeos.ui.tilemap.TileLabels.prototype.m_updateBadge = function(padding) {
-    var field = this.m_badgeField;
-    var inset = padding + this.m_config.stagePaddingPx;
-    field.text = this.badgeText;
-    field.visible = field.text.length > 0;
-    field.color = this.m_config.labelAccentColor;
-    field.y = inset;
-    field.x = inset;
-    field.width = Math.max(0, Math.min(Math.ceil(field["textWidth"]), this.width - 2 * inset));
+runeos.ui.tilemap.TileLabels.prototype.m_updateBadges = function(inset) {
+    var right = this.width - inset;
+    var x = this.m_placeBadge(this.m_badgeField, this.badgeText, inset, inset, right);
+    this.m_badgeField.color = this.m_config.labelAccentColor;
+
+    this.m_modeFields.forEach(function(field, index) {
+        var label = this.selected ? this.modeLabels[index] || "" : "";
+        x = this.m_placeBadge(field, label, x, inset, right);
+        field.color = this.m_config.badgeTextColor;
+    }, this);
+};
+
+/**
+ * Fits one badge in the remaining space and returns the next position.
+ *
+ * @param {runeos.text.TextField} field Badge text field.
+ * @param {string} label Badge text.
+ * @param {number} x Left edge of the badge.
+ * @param {number} top Top edge of the badge.
+ * @param {number} right Right edge of the row.
+ *
+ * @returns {number}
+ * @private
+ */
+runeos.ui.tilemap.TileLabels.prototype.m_placeBadge = function(field, label, x, top, right) {
+    var padding = this.m_config.stagePaddingPx;
+    field.text = label;
+    field.width = Math.ceil(field["textWidth"]);
+    var width = field.width + padding * 2;
+    field.visible = Boolean(label) && x + width <= right;
+    field.x = x + padding;
+    field.y = top + Math.floor(padding / 2);
+    return field.visible ? x + width + this.m_config.labelGapPx + 2 : x;
 };
 
 /**
@@ -489,7 +532,7 @@ runeos.ui.tilemap.TileLabels.prototype.m_updateLayout = function(padding, width,
         this.height - this.m_config.titleBottomPaddingPx - this.m_titleField.height - footer;
     this.m_titleField.width = width;
     this.m_subtitleField.visible = this.selected && this.m_subtitleField.text.length > 0;
-    this.m_subtitleField.color = this.m_config.labelAccentColor;
+    this.m_subtitleField.color = this.m_titleField.color;
     this.m_subtitleField.x = padding;
     this.m_subtitleField.y = this.m_titleField.y - this.m_config.labelGapPx - this.m_subtitleField.height;
     this.m_subtitleField.width = width;
@@ -552,8 +595,12 @@ runeos.ui.tilemap.TileLabels.prototype.m_getDetailOpacity = function(elapsed, du
  */
 runeos.ui.tilemap.TileLabels.prototype.m_updateDescription = function(padding, width, bottom) {
     var field = this.m_descriptionField;
-    field.text = this.description;
-    field.visible = this.selected && !!this.description;
+    var parts = this.description ? [this.description] : [];
+    this.m_modeFields.forEach(function(mode) {
+        if (mode.text && !mode.visible) parts.push(mode.text);
+    });
+    field.text = parts.join(" · ");
+    field.visible = this.selected && Boolean(field.text);
     field.color = this.m_titleField.color;
     field.x = padding;
     field.y = bottom - field.height;
@@ -608,24 +655,43 @@ runeos.ui.tilemap.TileLabels.prototype.m_updateTextShadows = function(enabled) {
 };
 
 /**
- * Draws a compact padded background following the label text and opacity.
+ * Draws the shared rounded badge background and outline.
  *
  * @param {CanvasRenderingContext2D} context Destination drawing context.
- * @param {runeos.text.TextField} field Label receiving the shared badge styling.
- * @param {number} padding Space around the label in pixels.
- * @param {number} opacity Background opacity, independent of the text.
+ * @param {runeos.text.TextField} field Positioned badge text.
+ * @param {string} border Outline color.
  *
  * @returns {undefined}
  * @private
  */
-runeos.ui.tilemap.TileLabels.prototype.m_renderLabelBackground = function(context, field, padding, opacity) {
-    if (!field.visible || field.alpha <= 0 || !field.text) return;
-    var width = Math.max(0, Math.min(Math.ceil(field["textWidth"]), field.width));
+runeos.ui.tilemap.TileLabels.prototype.m_drawBadge = function(context, field, border) {
+    if (!field.visible || field.alpha <= 0) return;
+
+    var padding = this.m_config.stagePaddingPx;
+    var vertical = Math.floor(padding / 2);
+    var height = field.height + vertical * 2;
+    var width = field.width + padding * 2;
+    var radius = Math.min(height / 2, width / 2);
+    var left = field.x - padding;
+    var top = field.y - vertical;
+    var right = left + width;
+    var bottom = top + height;
+
     context.save();
     try {
-        context.globalAlpha *= field.alpha * opacity;
+        context.globalAlpha *= field.alpha;
         context.fillStyle = this.m_config.stageBackgroundColor;
-        context.fillRect(field.x - padding, field.y - padding, width + padding * 2, field.height + padding * 2);
+        context.strokeStyle = border;
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(left + radius, top);
+        context.arcTo(right, top, right, bottom, radius);
+        context.arcTo(right, bottom, left, bottom, radius);
+        context.arcTo(left, bottom, left, top, radius);
+        context.arcTo(left, top, right, top, radius);
+        context.closePath();
+        context.fill();
+        context.stroke();
     } finally {
         context.restore();
     }

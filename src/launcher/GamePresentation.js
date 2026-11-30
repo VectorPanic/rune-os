@@ -27,15 +27,17 @@ runeos.launcher.GamePresentation = function() {
  * @param {runeos.catalog.GameRegistry.Definition} game Game metadata.
  * @param {string} [description] Category match explanation.
  *
- * @returns {Object} Title, subtitle, metadataText, badgeText and description.
+ * @returns {Object} Title, subtitle, metadata, stage, modes and description.
  */
 runeos.launcher.GamePresentation.create = function(game, description) {
+    var modes = runeos.launcher.GamePresentation.m_getModeLabels(game.modes);
     return {
         title: typeof game.name === "string" ? game.name : "",
         subtitle: typeof game.developer === "string" ? game.developer.trim() : "",
         metadataText: runeos.launcher.GamePresentation.m_getMetadata(game),
-        badgeText: game.stage === "alpha" ? "ALPHA" : game.stage === "beta" ? "BETA" : "",
-        description: description || ""
+        badgeText: game.stage === "alpha" ? "Alpha" : game.stage === "beta" ? "Beta" : "",
+        modeLabels: modes,
+        description: runeos.launcher.GamePresentation.m_getDescription(description || "", modes)
     };
 };
 
@@ -61,6 +63,40 @@ runeos.launcher.GamePresentation.m_getMetadata = function(game) {
         count += players.max === 1 ? " player" : " players";
     }
     return year && count ? year + " (" + count + ")" : year || count;
+};
+
+/**
+ * Formats the multiplayer badges declared by the catalog.
+ *
+ * @param {Object} [modes] Supported multiplayer modes.
+ *
+ * @returns {!Array.<string>}
+ * @private
+ */
+runeos.launcher.GamePresentation.m_getModeLabels = function(modes) {
+    var labels = [];
+    if (!modes) return labels;
+    if (modes.coop) labels.push("Co-op");
+    if (modes.versus) labels.push("Versus");
+    return labels;
+};
+
+/**
+ * Keeps category context in the text line without repeating a mode badge.
+ *
+ * @param {string} description Category match explanation.
+ * @param {!Array.<string>} modes Mode badge labels.
+ *
+ * @returns {string}
+ * @private
+ */
+runeos.launcher.GamePresentation.m_getDescription = function(description, modes) {
+    if (!modes.length) return description;
+    return description.split(" · ").filter(function(part) {
+        return !modes.some(function(mode) {
+            return part.trim().toLowerCase() === mode.toLowerCase();
+        });
+    }).join(" · ");
 };
 
 /**

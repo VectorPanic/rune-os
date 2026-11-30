@@ -82,6 +82,13 @@ runeos.ui.tilemap.Tile = function(options) {
     this.badgeText = options.badgeText || "";
 
     /**
+     * Game modes displayed next to the development badge on focus.
+     *
+     * @type {!Array.<string>}
+     */
+    this.modeLabels = (options.modeLabels || []).slice();
+
+    /**
      * Opaque application payload retained for launching; never interpreted by labels.
      *
      * @type {*}
@@ -443,7 +450,7 @@ Object.defineProperty(runeos.ui.tilemap.Tile.prototype, "imageStatus", {
  * Copies ready-to-display label values without retaining the source object.
  * Missing values clear the corresponding line. Application data is unchanged.
  *
- * @param {Object} values Title, subtitle, metadataText, badgeText and description.
+ * @param {Object} values Title, subtitle, metadata, stage, modes and description.
  *
  * @returns {undefined}
  */
@@ -452,6 +459,7 @@ runeos.ui.tilemap.Tile.prototype.setLabels = function(values) {
     this.subtitle = values.subtitle || "";
     this.metadataText = values.metadataText || "";
     this.badgeText = values.badgeText || "";
+    this.modeLabels = (values.modeLabels || []).slice();
     this.matchReason = values.description || "";
 };
 
@@ -579,6 +587,7 @@ runeos.ui.tilemap.Tile.prototype.m_syncLabels = function() {
     labels.subtitle = this.subtitle;
     labels.metadataText = this.metadataText;
     labels.badgeText = this.badgeText;
+    labels.modeLabels = this.modeLabels;
     labels.description = this.matchReason;
     labels.selected = this.selected;
     labels.width = this.width;
