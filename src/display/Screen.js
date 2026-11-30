@@ -127,7 +127,7 @@ runeos.display.Screen.prototype.restore = function() {
         this.appendTo(document.body);
     }
     this["canvas"].reset(runeos.display.Screen.DEFAULT_WIDTH, runeos.display.Screen.DEFAULT_HEIGHT);
-    this.m_canvas.element.style.imageRendering = "pixelated";
+    this.m_applyStyle();
 };
 
 //------------------------------------------------------------------------------
@@ -142,7 +142,7 @@ runeos.display.Screen.prototype.restore = function() {
  */
 runeos.display.Screen.prototype.m_construct = function() {
     this.m_constructCanvas();
-    this.m_constructStyle();
+    this.m_applyStyle();
 };
 
 /**
@@ -159,14 +159,15 @@ runeos.display.Screen.prototype.m_constructCanvas = function() {
 };
 
 /**
- * Fits the visible canvas to its host without changing logical resolution.
+ * Applies the host canvas style and restores the letterbox color from CSS.
  *
  * @returns {undefined}
  * @private
  */
-runeos.display.Screen.prototype.m_constructStyle = function() {
+runeos.display.Screen.prototype.m_applyStyle = function() {
     var style = this.m_canvas.element.style;
     style.width = "100%";
     style.height = "100%";
+    style.removeProperty("background-color");
     style.imageRendering = "pixelated";
 };

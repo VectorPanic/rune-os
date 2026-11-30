@@ -21,7 +21,7 @@ runeos.ui.ScreenFade = function(config) {
     //--------------------------------------------------------------------------
 
     /**
-     * Immutable cover and arrival durations.
+     * Immutable cover color and transition durations.
      *
      * @type {Object}
      * @private
@@ -100,7 +100,7 @@ Object.defineProperty(runeos.ui.ScreenFade.prototype, "active", {
 /**
  * Starts one departure; repeated requests cannot replace its continuation.
  *
- * @param {Function} onCovered Continuation invoked after black has been drawn.
+ * @param {Function} onCovered Continuation invoked after the cover has been drawn.
  * @returns {undefined}
  */
 runeos.ui.ScreenFade.prototype.cover = function(onCovered) {
@@ -184,7 +184,7 @@ runeos.ui.ScreenFade.prototype.m_drawCover = function(canvas) {
             context.filter = "none";
             context.shadowColor = "transparent";
             context.shadowBlur = 0;
-            context.fillStyle = "#000000";
+            context.fillStyle = this.m_config.backgroundColor || runeos.system.Config.SHELL_BACKGROUND;
             context.fillRect(0, 0, canvas.width, canvas.height);
         } finally {
             context.restore();

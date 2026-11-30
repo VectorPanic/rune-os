@@ -172,6 +172,27 @@ runeos.system.Config = function(options) {
 //------------------------------------------------------------------------------
 
 /**
+ * Base surface behind Rune OS screens and between scene owners.
+ *
+ * @constant {string}
+ */
+runeos.system.Config.SHELL_BACKGROUND = "#101722";
+
+/**
+ * Default duration for revealing an OS screen.
+ *
+ * @constant {number}
+ */
+runeos.system.Config.SHELL_REVEAL_MS = 250;
+
+/**
+ * Default duration for covering or leaving an OS screen.
+ *
+ * @constant {number}
+ */
+runeos.system.Config.SHELL_COVER_MS = 180;
+
+/**
  * Complete defaults preserving the established appearance and behavior.
  * Durations use milliseconds, lengths use logical pixels, and opacity, volume
  * and probability use the range zero to one. These defaults are immutable.
@@ -182,10 +203,10 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
     boot: {
         logoUrl: "../asset/png/runeos_image_logo.png",
         logoSizePx: 256,
-        backgroundColor: "#000000",
-        fadeInMs: 350,
+        backgroundColor: runeos.system.Config.SHELL_BACKGROUND,
+        fadeInMs: runeos.system.Config.SHELL_REVEAL_MS,
         holdMs: 450,
-        fadeOutMs: 250,
+        fadeOutMs: runeos.system.Config.SHELL_COVER_MS,
         imageTimeoutMs: 5000,
         pulseEnabled: true,
         pulsePeriodMs: 1600,
@@ -202,16 +223,20 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
         idleFadeMs: 500,
         screensaverEnabled: true,
         screensaverDelayMs: 30000,
-        backgroundColor: "#101722",
+        backgroundColor: runeos.system.Config.SHELL_BACKGROUND,
+        headerBackgroundColor: "#151c28",
+        headerDividerColor: "#35465e",
+        headerMutedColor: "#b4c1d3",
+        headerAccentColor: "#ff7078",
         menuBarHeightPx: 68,
         headerGapPx: 12,
-        fadeInMs: 250,
-        fadeOutMs: 150,
-        menuFadeInMs: 200,
-        menuFadeOutMs: 100,
+        fadeInMs: runeos.system.Config.SHELL_REVEAL_MS,
+        fadeOutMs: runeos.system.Config.SHELL_COVER_MS,
+        menuFadeInMs: runeos.system.Config.SHELL_REVEAL_MS,
+        menuFadeOutMs: runeos.system.Config.SHELL_COVER_MS,
         enterOffsetYPx: 16,
         exitOffsetYPx: 8,
-        startupFadeMs: 250,
+        startupFadeMs: runeos.system.Config.SHELL_REVEAL_MS,
         launchFadeMinMs: 150,
         launchFadeMaxMs: 1000,
         launchSoundMarginMs: 40,
@@ -358,8 +383,9 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
         warningMs: 5000
     },
     screensaverTransition: {
-        coverMs: 300,
-        revealMs: 400,
+        backgroundColor: runeos.system.Config.SHELL_BACKGROUND,
+        coverMs: runeos.system.Config.SHELL_COVER_MS,
+        revealMs: runeos.system.Config.SHELL_REVEAL_MS,
         creditsDelayMs: 500,
         rotationIntervalMs: 300000
     },

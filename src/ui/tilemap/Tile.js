@@ -460,7 +460,7 @@ runeos.ui.tilemap.Tile.prototype.setLabels = function(values) {
 //------------------------------------------------------------------------------
 
 /**
- * Renders child content, a label and the selection outline.
+ * Renders the card artwork, labels, children and focus outline.
  *
  * @returns {undefined}
  * @ignore
@@ -471,18 +471,7 @@ runeos.ui.tilemap.Tile.prototype.render = function() {
     this.m_renderAtlas();
     this.m_labels.render(this["canvas"]);
     this.m_renderChildren();
-    var context = this["canvas"].context;
-    context.save();
-    try {
-        if (this.selected && this.m_config.borderWidthPx > 0) {
-            var width = this.m_config.borderWidthPx;
-            context.strokeStyle = this.m_config.borderColor;
-            context.lineWidth = width;
-            context.strokeRect(width / 2, width / 2, this.width - width, this.height - width);
-        }
-    } finally {
-        context.restore();
-    }
+    this.m_drawFocusOutline();
 };
 
 /**
@@ -529,6 +518,27 @@ runeos.ui.tilemap.Tile.prototype.dispose = function() {
 //------------------------------------------------------------------------------
 // Private prototype methods
 //------------------------------------------------------------------------------
+
+/**
+ * Draws the focus outline only on the card targeted by navigation.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.tilemap.Tile.prototype.m_drawFocusOutline = function() {
+    var width = this.m_config.borderWidthPx;
+    if (!this.selected || width <= 0) return;
+
+    var context = this["canvas"]["context"];
+    context.save();
+    try {
+        context.strokeStyle = this.m_config.borderColor;
+        context.lineWidth = width;
+        context.strokeRect(width / 2, width / 2, this.width - width, this.height - width);
+    } finally {
+        context.restore();
+    }
+};
 
 /**
  * Applies card dimensions and constructs independent labels and optional artwork.

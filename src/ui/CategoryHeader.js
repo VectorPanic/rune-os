@@ -52,6 +52,14 @@ runeos.ui.CategoryHeader = function(options) {
     this.m_textConfig = text;
 
     /**
+     * Panel colors shared by the category header labels and divider.
+     *
+     * @type {Object}
+     * @private
+     */
+    this.m_style = settings;
+
+    /**
      * Available horizontal space supplied by the parent.
      *
      * @type {Object}
@@ -291,8 +299,9 @@ Object.defineProperty(runeos.ui.CategoryHeader.prototype, "descriptionField", {
  */
 runeos.ui.CategoryHeader.prototype.setCategory = function(name, description, index, total, gameCount) {
     var title = name || "";
+    this.visible = Boolean(title);
     var detail = description || "";
-    var count = title && typeof gameCount === "number" ? "( " + gameCount + (gameCount === 1 ? " game )" : " games )") : "";
+    var count = title && typeof gameCount === "number" ? gameCount + (gameCount === 1 ? " game" : " games") : "";
     var position = total > 0 ? (index + 1) + " of " + total : "";
     if (this.m_titleField.text === title && this.m_descriptionField.text === detail && this.m_positionField.text === position && this.m_countField.text === count) return;
     this.m_titleField.text = title;
@@ -335,6 +344,18 @@ runeos.ui.CategoryHeader.prototype.setContentBounds = function(left, width) {
 //------------------------------------------------------------------------------
 
 /**
+ * Renders the header and the divider above the game library.
+ *
+ * @returns {undefined}
+ * @override
+ * @ignore
+ */
+runeos.ui.CategoryHeader.prototype.render = function() {
+    runeos.display.DisplayObjectContainer.prototype.render.call(this);
+    this.m_drawDivider();
+};
+
+/**
  * Updates layout after resizing and advances the owned text fields.
  *
  * @param {number} step Current time step in milliseconds.
@@ -375,7 +396,9 @@ runeos.ui.CategoryHeader.prototype.m_updateTitleFade = function(step) {
  * @private
  */
 runeos.ui.CategoryHeader.prototype.m_construct = function(options) {
-    this.backgroundColor = options.backgroundColor || "";
+    this.backgroundColor = options.backgroundColor === undefined ?
+        this.m_style.headerBackgroundColor : options.backgroundColor;
+    this.visible = false;
     this.m_constructTitle();
     this.m_constructCount();
     this.m_constructPosition();
@@ -384,7 +407,22 @@ runeos.ui.CategoryHeader.prototype.m_construct = function(options) {
 };
 
 /**
- * Creates the title label.
+ * Draws the divider inside the bottom edge of the header.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.CategoryHeader.prototype.m_drawDivider = function() {
+    if (this.width <= 0 || this.height < 1) return;
+    var context = this["canvas"]["context"];
+    context.save();
+    context.fillStyle = this.m_style.headerDividerColor;
+    context.fillRect(0, this.height - 1, this.width, 1);
+    context.restore();
+};
+
+/**
+ * Creates the accent-colored label for the active category.
  *
  * @returns {undefined}
  * @private
@@ -392,7 +430,8 @@ runeos.ui.CategoryHeader.prototype.m_construct = function(options) {
 runeos.ui.CategoryHeader.prototype.m_constructTitle = function() {
     this.m_titleField = new runeos.text.TextField({
         config: this.m_textConfig,
-        role: "title"
+        role: "title",
+        color: this.m_style.headerAccentColor
     });
     this.addChild(this.m_titleField);
 };
@@ -406,7 +445,8 @@ runeos.ui.CategoryHeader.prototype.m_constructTitle = function() {
 runeos.ui.CategoryHeader.prototype.m_constructCount = function() {
     this.m_countField = new runeos.text.TextField({
         config: this.m_textConfig,
-        role: "count"
+        role: "count",
+        color: this.m_style.headerMutedColor
     });
     this.m_countField.visible = false;
     this.addChild(this.m_countField);
@@ -421,7 +461,8 @@ runeos.ui.CategoryHeader.prototype.m_constructCount = function() {
 runeos.ui.CategoryHeader.prototype.m_constructPosition = function() {
     this.m_positionField = new runeos.text.TextField({
         config: this.m_textConfig,
-        role: "position"
+        role: "position",
+        color: this.m_style.headerMutedColor
     });
     this.addChild(this.m_positionField);
 };
@@ -435,7 +476,8 @@ runeos.ui.CategoryHeader.prototype.m_constructPosition = function() {
 runeos.ui.CategoryHeader.prototype.m_constructDescription = function() {
     this.m_descriptionField = new runeos.text.TextField({
         config: this.m_textConfig,
-        role: "detail"
+        role: "detail",
+        color: this.m_style.headerMutedColor
     });
     this.m_descriptionField.visible = false;
     this.addChild(this.m_descriptionField);
@@ -469,18 +511,22 @@ runeos.ui.CategoryHeader.prototype.m_layoutHeading = function(left, available) {
     var title = this.m_titleField;
     var count = this.m_countField;
     var position = this.m_positionField;
-    var gap = Math.min(runeos.ui.CategoryHeader.LABEL_GAP, available);
-    position.width = Math.min(available, Math.ceil(position["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING);
-    var remaining = Math.max(0, available - position.width - (position.text ? gap : 0));
-    count.width = count.visible ? Math.min(remaining, Math.ceil(count["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING) : 0;
-    var countGap = count.visible ? Math.min(gap, remaining - count.width) : 0;
-    title.width = Math.min(Math.ceil(title["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING, Math.max(0, remaining - count.width - countGap));
+    var metadataWidth = Math.floor(available / 2);
+    position.width = position.text ? Math.min(metadataWidth,
+        Math.ceil(position["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING) : 0;
+    var countWidth = Math.ceil(count["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING;
+    var gap = runeos.ui.CategoryHeader.LABEL_GAP;
+    var positionGap = position.width ? gap : 0;
+    count.width = count.visible && countWidth + positionGap <= metadataWidth - position.width ? countWidth : 0;
+    var used = position.width + count.width + (count.width ? positionGap : 0);
+    var titleWidth = Math.max(0, available - used - (used ? gap : 0));
+    title.width = Math.min(Math.ceil(title["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING, titleWidth);
     var fadeRemaining = this.m_titleFadeRemaining / runeos.ui.CategoryHeader.TITLE_FADE_MS;
     title.x = left + this.m_titleSlideDistance * fadeRemaining * fadeRemaining;
     title.y = this.m_descriptionField.visible ? runeos.ui.CategoryHeader.TOP_PADDING : (this.height - title.height) / 2;
-    count.x = left + title.width + countGap;
-    count.y = title.y + (title.height - count.height) / 2;
     position.x = left + available - position.width;
+    count.x = position.x - count.width - (count.width ? positionGap : 0);
+    count.y = title.y + (title.height - count.height) / 2;
     position.y = title.y + (title.height - position.height) / 2;
 };
 

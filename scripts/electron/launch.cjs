@@ -63,7 +63,7 @@ module.exports = function launch(page, options) {
             resizable: false,
             fullscreenable: true,
             fullscreen: !process.argv.includes("--windowed"),
-            backgroundColor: "#000000",
+            backgroundColor: "#101722",
             webPreferences: {
                 nodeIntegration: false,
                 contextIsolation: true,

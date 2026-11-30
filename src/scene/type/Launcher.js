@@ -1119,14 +1119,14 @@ runeos.scene.Launcher.prototype.m_showStartupOverlay = function() {
         target: overlay,
         args: {alpha: 0},
         duration: this.m_config.startupFadeMs,
-        transition: runeos.tween.Quad.easeOut,
+        transition: runeos.tween.Sine.easeInOut,
         scope: this,
         onDispose: this.m_clearStartupOverlay
     });
 };
 
 /**
- * Releases the initial black overlay and its pixel buffer after use.
+ * Releases the startup overlay and its pixel buffer after use.
  *
  * @returns {undefined}
  * @private
