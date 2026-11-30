@@ -525,7 +525,7 @@ runeos.scene.Launcher.prototype.applyCatalog = function(catalog) {
  */
 runeos.scene.Launcher.prototype.showError = function(message) {
     if (this.m_disposed) return;
-    this.m_showMessage(message);
+    this.m_showMessage(message, {status: "error"});
 };
 
 /**
@@ -914,7 +914,10 @@ runeos.scene.Launcher.prototype.m_requestSync = function(sync) {
     this.m_manualSync = true;
     if (this.m_emptyNotification) this.m_emptyNotification.hide();
     sync.request();
-    this.m_showMessage(runeos.system.Config.getGroup("notifications").syncingLibrary, {persistent: true});
+    this.m_showMessage(runeos.system.Config.getGroup("notifications").syncingLibrary, {
+        persistent: true,
+        status: "progress"
+    });
 };
 
 /**
@@ -974,8 +977,8 @@ runeos.scene.Launcher.prototype.m_updateSyncMessage = function() {
         if (this.m_notification) this.m_notification.hide();
         return;
     }
-    if (!status.pending || !this.m_notification || !this.m_notification.visible || this.m_notification["message"] !== status["message"]) {
-        this.m_showMessage(status.message, {persistent: status.persistent});
+    if (!status.pending || !this.m_notification || !this.m_notification.visible || !this.m_notification.matches(status.message, status.status)) {
+        this.m_showMessage(status.message, {persistent: status.persistent, status: status.status});
     }
 };
 
@@ -1190,22 +1193,20 @@ runeos.scene.Launcher.prototype.m_updateEmptyLibraryMessage = function() {
         if (this.m_emptyNotification) this.m_emptyNotification.hide();
         return;
     }
-    var message = this.m_getEmptyLibraryMessage();
+    var notice = this.m_getEmptyLibraryNotice();
     if (!this.m_emptyNotification) this.m_constructEmptyNotification();
-    if (this.m_emptyNotification.visible && this.m_emptyNotification["message"] === message) return;
-    this.m_emptyNotification.show(message, {
-        persistent: true
-    });
+    if (this.m_emptyNotification.visible && this.m_emptyNotification.matches(notice.message, notice.status)) return;
+    this.m_emptyNotification.show(notice.message, {persistent: true, status: notice.status});
 };
 
 /**
  * Chooses empty-library guidance for the configured and available content source.
  * Filtering keeps its own message regardless of the source.
  *
- * @returns {string} Local, online or filtered-library guidance.
+ * @returns {{message: string, status: string}} Local, online or filtered-library guidance.
  * @private
  */
-runeos.scene.Launcher.prototype.m_getEmptyLibraryMessage = function() {
+runeos.scene.Launcher.prototype.m_getEmptyLibraryNotice = function() {
     return this.m_libraryStatus.empty(
         this.catalog.games.items.length > 0,
         runeos.instance && runeos.instance.librarySync,
@@ -1219,7 +1220,7 @@ runeos.scene.Launcher.prototype.m_getEmptyLibraryMessage = function() {
  * Reuses the status component and places it above the scene content.
  *
  * @param {string} message User-facing status.
- * @param {runeos.scene.Launcher.Options} [options] Notification timing options.
+ * @param {runeos.ui.Notification.Options} [options] Notification status and timing options.
  *
  * @returns {undefined}
  * @private
@@ -1338,7 +1339,8 @@ runeos.scene.Launcher.prototype.m_onLaunchChange = function(state, request) {
         var messages = runeos.system.Config.getGroup("notifications");
         this.m_showMessage(messages.starting, {
             delayMs: messages.startDelayMs,
-            persistent: true
+            persistent: true,
+            status: "progress"
         });
     } else if (state === "ready" && request.kind !== "screensaver") {
         this.m_playStartSound();

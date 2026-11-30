@@ -25,16 +25,26 @@ runeos.launcher.LibraryStatus = function() {};
  * @param {Object} sync Current synchronization state, or null.
  * @param {Object} messages Configured English notification text.
  *
- * @returns {{pending: boolean, persistent: boolean, message: ?string}} Presentation decision.
+ * @returns {{pending: boolean, persistent: boolean, message: ?string, status: string}} Presentation decision.
  */
 runeos.launcher.LibraryStatus.prototype.manual = function(sync, messages) {
-    if (!sync) return {pending: false, persistent: false, message: null};
+    if (!sync) return {pending: false, persistent: false, message: null, status: "info"};
     var active = sync.state !== "idle" && sync.state !== "disposed";
     if (!active || (sync.error && sync.state === "refresh")) {
-        return {pending: false, persistent: false, message: sync.error ? messages.syncError : messages.libraryUpToDate};
+        return {
+            pending: false,
+            persistent: false,
+            message: sync.error ? messages.syncError : messages.libraryUpToDate,
+            status: sync.error ? "error" : "success"
+        };
     }
     var updating = ["ready", "publishing", "refresh", "refreshing"].indexOf(sync.state) !== -1;
-    return {pending: true, persistent: true, message: updating ? messages.updatingLibrary : messages.syncingLibrary};
+    return {
+        pending: true,
+        persistent: true,
+        message: updating ? messages.updatingLibrary : messages.syncingLibrary,
+        status: "progress"
+    };
 };
 
 /**
@@ -45,11 +55,13 @@ runeos.launcher.LibraryStatus.prototype.manual = function(sync, messages) {
  * @param {Object} settings Sync enablement settings.
  * @param {Object} messages Configured notification text.
  *
- * @returns {string} Filtered, local or online guidance.
+ * @returns {{message: string, status: string}} Filtered, local or online guidance.
  */
 runeos.launcher.LibraryStatus.prototype.empty = function(hasGames, sync, settings, messages) {
-    if (hasGames) return messages.noAvailableGames;
-    if (!settings.enabled || !settings.apiEnabled || !sync) return messages.emptyLibrary;
+    if (hasGames) return {message: messages.noAvailableGames, status: "info"};
+    if (!settings.enabled || !settings.apiEnabled || !sync) {
+        return {message: messages.emptyLibrary, status: "info"};
+    }
     return this.m_online(sync, messages);
 };
 
@@ -63,13 +75,16 @@ runeos.launcher.LibraryStatus.prototype.empty = function(hasGames, sync, setting
  * @param {Object} sync Current synchronization state.
  * @param {Object} messages Configured notification text.
  *
- * @returns {string} Active, failed or empty online-library guidance.
+ * @returns {{message: string, status: string}} Active, failed or empty online-library guidance.
  * @private
  */
 runeos.launcher.LibraryStatus.prototype.m_online = function(sync, messages) {
     var active = ["checking", "staging", "publishing", "refreshing"].indexOf(sync.state) !== -1;
-    if (active) return messages.syncingLibrary;
-    if (sync.error) return messages.syncError;
+    if (active) return {message: messages.syncingLibrary, status: "progress"};
+    if (sync.error) return {message: messages.syncError, status: "error"};
     var pending = ["available", "ready", "refresh"].indexOf(sync.state) !== -1;
-    return pending ? messages.syncingLibrary : messages.emptySyncedLibrary;
+    return {
+        message: pending ? messages.syncingLibrary : messages.emptySyncedLibrary,
+        status: pending ? "progress" : "info"
+    };
 };

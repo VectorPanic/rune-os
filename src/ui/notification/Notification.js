@@ -43,6 +43,14 @@ runeos.ui.Notification = function(options) {
     this.m_config = runeos.system.Config.getGroup("notifications", options.config);
 
     /**
+     * Status of the current message.
+     *
+     * @type {string}
+     * @private
+     */
+    this.m_status = "info";
+
+    /**
      * Shared typography settings.
      *
      * @type {Object}
@@ -152,6 +160,22 @@ runeos.ui.Notification.prototype = Object.create(runeos.display.DisplayObjectCon
 runeos.ui.Notification.prototype.constructor = runeos.ui.Notification;
 
 //------------------------------------------------------------------------------
+// Type definitions
+//------------------------------------------------------------------------------
+
+/**
+ * Options applied when showing a notification.
+ *
+ * @typedef {{
+ *     canvas: (runeos.display.Canvas|undefined),
+ *     delayMs: (number|undefined),
+ *     persistent: (boolean|undefined),
+ *     status: (string|undefined)
+ * }}
+ */
+runeos.ui.Notification.Options;
+
+//------------------------------------------------------------------------------
 // Public prototype getter and setter methods
 //------------------------------------------------------------------------------
 
@@ -182,7 +206,7 @@ Object.defineProperty(runeos.ui.Notification.prototype, "message", {
  * Replaces the current message and restarts its display interval.
  *
  * @param {string} message Short user-facing text.
- * @param {Object} [options] Optional delayMs, persistent mode and shared measurement canvas.
+ * @param {runeos.ui.Notification.Options} [options] Status, timing and measurement options.
  *
  * @returns {undefined}
  */
@@ -192,6 +216,7 @@ runeos.ui.Notification.prototype.show = function(message, options) {
     if (typeof message !== "string" || !message.trim()) return;
     this.m_message = message;
     options = options || {};
+    this.m_status = this.m_getStatus(options.status);
     this.m_updateLayout(options.canvas);
     this.m_persistent = options.persistent === true;
     this.m_delay = Math.max(0, options.delayMs || 0);
@@ -200,6 +225,18 @@ runeos.ui.Notification.prototype.show = function(message, options) {
         this.visible = true;
         this.m_fadeIn();
     }
+};
+
+/**
+ * Checks whether a message already has the requested presentation.
+ *
+ * @param {string} message User-facing text.
+ * @param {string} [status] Requested notification status.
+ *
+ * @returns {boolean}
+ */
+runeos.ui.Notification.prototype.matches = function(message, status) {
+    return this.m_message === message && this.m_status === this.m_getStatus(status);
 };
 
 /**
@@ -247,8 +284,7 @@ runeos.ui.Notification.prototype.drawTo = function(canvas) {
     context.save();
     try {
         context.globalAlpha *= this.alpha;
-        context.fillStyle = this.backgroundColor;
-        context.fillRect(this.x, this.y, this.width, this.height);
+        this.m_drawPanel(context, this.x, this.y);
         for (var i = 0; i < this.m_lines.length; i++) {
             this.m_lines[i].drawTo(canvas, this.x, this.y);
         }
@@ -260,6 +296,21 @@ runeos.ui.Notification.prototype.drawTo = function(canvas) {
 //------------------------------------------------------------------------------
 // Override public prototype methods (ENGINE)
 //------------------------------------------------------------------------------
+
+/**
+ * Renders the status panel into the launcher scene's display buffer.
+ *
+ * @returns {undefined}
+ * @override
+ * @ignore
+ */
+runeos.ui.Notification.prototype.render = function() {
+    var canvas = this["canvas"];
+    canvas.resize(this.width, this.height);
+    canvas.clear();
+    this.m_drawPanel(canvas["context"], 0, 0);
+    this.m_renderChildren();
+};
 
 /**
  * Advances the fade and readable hold interval without taking input focus.
@@ -317,6 +368,63 @@ runeos.ui.Notification.prototype.dispose = function() {
 runeos.ui.Notification.prototype.m_construct = function() {
     this.backgroundColor = this.m_config.backgroundColor;
     this.hide();
+};
+
+/**
+ * Draws the shared panel and the accent for a status message.
+ *
+ * @param {CanvasRenderingContext2D} context Destination context.
+ * @param {number} x Horizontal panel origin.
+ * @param {number} y Vertical panel origin.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.Notification.prototype.m_drawPanel = function(context, x, y) {
+    if (this.width <= 0 || this.height <= 0) return;
+
+    context.fillStyle = this.backgroundColor;
+    context.fillRect(x, y, this.width, this.height);
+
+    if (this.width > 1 && this.height > 1) {
+        context.lineWidth = 1;
+        context.strokeStyle = this.m_config.borderColor;
+        context.strokeRect(x + 0.5, y + 0.5, this.width - 1, this.height - 1);
+    }
+
+    var accent = this.m_getAccent();
+    var stripeWidth = Math.min(3, this.m_config.paddingPx, this.width);
+    if (accent && stripeWidth > 0) {
+        context.fillStyle = accent;
+        context.fillRect(x, y, stripeWidth, this.height);
+    }
+};
+
+/**
+ * Resolves the presentation color for an active status.
+ *
+ * @returns {?string}
+ * @private
+ */
+runeos.ui.Notification.prototype.m_getAccent = function() {
+    switch (this.m_status) {
+        case "progress": return this.m_config.progressColor;
+        case "success": return this.m_config.successColor;
+        case "error": return this.m_config.errorColor;
+        default: return null;
+    }
+};
+
+/**
+ * Maps missing or unknown states to ordinary information.
+ *
+ * @param {string} [status] Requested notification status.
+ *
+ * @returns {string}
+ * @private
+ */
+runeos.ui.Notification.prototype.m_getStatus = function(status) {
+    return status === "progress" || status === "success" || status === "error" ? status : "info";
 };
 
 /**
