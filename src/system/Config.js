@@ -278,11 +278,11 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
     },
     launcherBackground: {
         enabled: true,
-        fieldOpacity: 0.55,
+        fieldOpacity: 0.72,
         periodMs: 90000,
         radiusRatio: 0.7,
         travelRatio: 0.12,
-        color: "#60283c",
+        color: "#92364a",
         secondaryColor: "#203451"
     },
     tiles: {
