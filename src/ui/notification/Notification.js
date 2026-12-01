@@ -51,14 +51,6 @@ runeos.ui.Notification = function(options) {
     this.m_status = "info";
 
     /**
-     * Elapsed time in the current activity animation.
-     *
-     * @type {number}
-     * @private
-     */
-    this.m_activityTime = 0;
-
-    /**
      * Shared typography settings.
      *
      * @type {Object}
@@ -168,18 +160,6 @@ runeos.ui.Notification.prototype = Object.create(runeos.display.DisplayObjectCon
 runeos.ui.Notification.prototype.constructor = runeos.ui.Notification;
 
 //------------------------------------------------------------------------------
-// Private static constants
-//------------------------------------------------------------------------------
-
-/**
- * Duration of one activity pass in milliseconds.
- *
- * @constant {number}
- * @private
- */
-runeos.ui.Notification.ACTIVITY_PERIOD_MS = 1400;
-
-//------------------------------------------------------------------------------
 // Type definitions
 //------------------------------------------------------------------------------
 
@@ -266,7 +246,6 @@ runeos.ui.Notification.prototype.matches = function(message, status) {
  */
 runeos.ui.Notification.prototype.hide = function() {
     this.m_tweens.clear();
-    this.m_activityTime = 0;
     this.m_phase = "hidden";
     this.m_remaining = 0;
     this.m_delay = 0;
@@ -352,7 +331,6 @@ runeos.ui.Notification.prototype.update = function(step) {
         this.m_fadeIn();
     }
     if (!this.visible) return;
-    this.m_updateActivity(step);
     var holding = this.m_phase === "hold";
     this.m_tweens.update(step);
     if (holding && !this.m_persistent && typeof step === "number" && isFinite(step) && step > 0) {
@@ -408,7 +386,6 @@ runeos.ui.Notification.prototype.m_drawPanel = function(context, x, y) {
     runeos.ui.PanelShape.draw(context, x, y, this.width, this.height,
         this.backgroundColor, this.m_config.borderColor);
     this.m_drawAccent(context, x, y);
-    if (this.m_status === "progress") this.m_drawActivity(context, x, y);
 };
 
 /**
@@ -431,46 +408,6 @@ runeos.ui.Notification.prototype.m_drawAccent = function(context, x, y) {
     runeos.ui.PanelShape.trace(context, x + 2, y + inset, width, height);
     context.fillStyle = accent;
     context.fill();
-};
-
-/**
- * Advances the indeterminate activity line on the scene clock.
- *
- * @param {number} step Elapsed time in milliseconds.
- *
- * @returns {undefined}
- * @private
- */
-runeos.ui.Notification.prototype.m_updateActivity = function(step) {
-    if (this.m_status !== "progress" || !isFinite(step) || step <= 0) return;
-    this.m_activityTime = (this.m_activityTime + step) % runeos.ui.Notification.ACTIVITY_PERIOD_MS;
-};
-
-/**
- * Draws a moving accent inside the panel's lower edge.
- *
- * @param {CanvasRenderingContext2D} context Destination context.
- * @param {number} x Horizontal panel origin.
- * @param {number} y Vertical panel origin.
- *
- * @returns {undefined}
- * @private
- */
-runeos.ui.Notification.prototype.m_drawActivity = function(context, x, y) {
-    var inset = Math.max(4, this.m_config.paddingPx);
-    var width = this.width - 2 * inset;
-    if (width <= 0 || this.height < 6) return;
-
-    var segment = Math.min(width, Math.max(8, Math.floor(width / 4)));
-    var progress = this.m_activityTime / runeos.ui.Notification.ACTIVITY_PERIOD_MS;
-    var travel = progress < 0.5 ? progress * 2 : (1 - progress) * 2;
-    var left = x + inset + Math.round((width - segment) * travel);
-    var top = y + this.height - 4;
-
-    context.fillStyle = this.m_config.borderColor;
-    context.fillRect(x + inset, top, width, 2);
-    context.fillStyle = this.m_config.progressColor;
-    context.fillRect(left, top, segment, 2);
 };
 
 /**
