@@ -234,7 +234,34 @@ runeos.launcher.CategoryTilemapManager.prototype.refresh = function() {
     var maps = distribution.groups.map(function(group) {
         return self.m_updateMap(existing[group.category.id], group, distribution.memberships);
     });
+    var recent = this.m_recentGroup(games);
+    if (recent.rows.length) maps.push(this.m_updateMap(existing[""], recent, distribution.memberships));
     viewport.setTilemaps(maps);
+};
+
+/**
+ * Builds the local history category from the games currently visible.
+ * Its empty ID is reserved by catalog validation.
+ *
+ * @param {Array.<runeos.catalog.GameRegistry.Definition>} games Visible games.
+ * @returns {Object} Category and ordered game rows.
+ * @private
+ */
+runeos.launcher.CategoryTilemapManager.prototype.m_recentGroup = function(games) {
+    var visible = Object.create(null);
+    games.forEach(function(game) {
+        visible[runeos.catalog.GameRegistry.getId(game)] = true;
+    });
+    var rows = runeos.launcher.RecentGames.getShared().getIds().filter(function(id) {
+        return visible[id];
+    }).map(function(id) {
+        return {gameId: id, score: 0};
+    });
+    return {
+        category: {id: "", name: "Recently played"},
+        rows: rows,
+        maximumRelevance: 0
+    };
 };
 
 /**
@@ -338,15 +365,17 @@ runeos.launcher.CategoryTilemapManager.prototype.m_updateTile = function(tile, r
     var game = this.games.get(row.gameId);
     if (!game) throw Error("Unknown ranked game: " + row.gameId);
     tile = tile || new runeos.ui.tilemap.Tile({id: row.gameId, settings: this.m_options});
-    tile.setLabels(runeos.launcher.GamePresentation.create(game, this.m_explanations.describe(game, group.category)));
+    var category = group.category;
+    var reason = category.id ? this.m_explanations.describe(game, category) : "";
+    tile.setLabels(runeos.launcher.GamePresentation.create(game, reason));
     tile.source = game.binary;
     tile.data = game;
     tile.backgroundColor = game.backgroundColor || this.m_config.backgroundColor;
     tile.imageUrl = game.imageAvailable === false ? "" : game.image || "";
     tile.relevance = row.score;
-    tile.priority = this.priorities.choose(
-        group.category.id, row.gameId, row.score, group.maximumRelevance, memberships, game.promotion
-    );
+    tile.priority = category.id ? this.priorities.choose(
+        category.id, row.gameId, row.score, group.maximumRelevance, memberships, game.promotion
+    ) : 0;
     return tile;
 };
 

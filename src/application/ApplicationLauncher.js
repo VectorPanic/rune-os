@@ -444,7 +444,10 @@ runeos.application.ApplicationLauncher.prototype.m_createScene = function(source
         return new runeos.scene.Screensaver(source, this.m_returnScene, {metadata: request.data});
     }
 
-    return new runeos.scene.Application(source, this.m_returnScene, {metadata: request.data});
+    return new runeos.scene.Application(source, this.m_returnScene, {
+        metadata: request.data,
+        gameId: request.data ? runeos.catalog.GameRegistry.getId(request.data) : undefined
+    });
 };
 
 /**

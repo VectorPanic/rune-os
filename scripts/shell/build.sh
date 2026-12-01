@@ -101,6 +101,7 @@ google-closure-compiler \
 --js "./../../src/launcher/GameTilePriority.js" \
 --js "./../../src/launcher/MatchExplanation.js" \
 --js "./../../src/launcher/GamePresentation.js" \
+--js "./../../src/launcher/RecentGames.js" \
 --js "./../../src/launcher/CategoryTilemapManager.js" \
 --js "./../../src/application/ApplicationLauncher.js" \
 --js "./../../src/application/ScreensaverRotation.js" \

@@ -172,6 +172,22 @@ runeos.scene.Application = function(source, returnScene, options) {
     this.m_metadata = options.metadata || null;
 
     /**
+     * Catalog identity to record after the first successful game update.
+     *
+     * @type {?string}
+     * @private
+     */
+    this.m_historyGameId = options.gameId || null;
+
+    /**
+     * Whether the SDK has finished starting the application.
+     *
+     * @type {boolean}
+     * @private
+     */
+    this.m_started = false;
+
+    /**
      * Immutable loading settings used by this component.
      *
      * @type {Object}
@@ -287,6 +303,7 @@ runeos.scene.Application.prototype.constructor = runeos.scene.Application;
  *     idleConfig: (Object|undefined),
  *     exitIndicatorConfig: (Object|undefined),
  *     loadingConfig: (Object|undefined),
+ *     gameId: (string|undefined),
  *     metadata: (Object|undefined)
  * }}
  */
@@ -405,6 +422,7 @@ runeos.scene.Application.prototype.update = function(step) {
     if (this.m_updateIdle(step)) return;
     try {
         runeos.application.SdkLifecycle.tick(this.m_app);
+        this.m_recordGame();
     } catch (error) {
         this.m_fail(error);
     }
@@ -742,13 +760,28 @@ runeos.scene.Application.prototype.m_startRegistered = function() {
     this.m_highscoreSync = new runeos.sync.HighscoreSync(
         runeos.instance.config.sync.highscoresEnabled ? runeos.instance["highscoreProvider"] : null
     );
-    this.m_app = runeos.app.bootstrap(function() {});
+    var scene = this;
+    this.m_app = runeos.app.bootstrap(function() {
+        scene.m_started = true;
+    });
     if (!this.m_app) throw new Error("Application bootstrap returned no instance.");
     this.m_idle.reset();
     if (this.m_showExitHint) {
         this.m_exitHint = new runeos.ui.ExitHint(runeos.system.Config.getGroup("notifications"),
             runeos.system.Config.getGroup("text").bodySizePx);
     }
+};
+
+/**
+ * Records a catalog game once the SDK has started and completed an update.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Application.prototype.m_recordGame = function() {
+    if (!this.m_started || this.m_historyGameId === null || !this.m_isActive()) return;
+    runeos.launcher.RecentGames.getShared().record(this.m_historyGameId);
+    this.m_historyGameId = null;
 };
 
 /**
