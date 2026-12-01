@@ -126,8 +126,10 @@ runeos.library.ContentInspector.prototype.checkAll = function(games, includeImag
 runeos.library.ContentInspector.prototype.check = function(game, includeImage) {
     var inspector = this;
     var generation = this.m_generation;
+    var failureCode = "bundle-unavailable";
     var report = {
         installed: true,
+        failureCode: null,
         imageAvailable: game.imageAvailable !== false,
         errors: []
     };
@@ -136,10 +138,12 @@ runeos.library.ContentInspector.prototype.check = function(game, includeImage) {
         return inspector.m_checkBundle(game.binary);
     }).then(function() {
         inspector.m_assertActive(generation);
+        failureCode = "files-unavailable";
         return inspector.m_checkRequiredFiles(game, generation);
     }).catch(function(error) {
         inspector.m_assertActive(generation);
         report.installed = false;
+        report.failureCode = failureCode;
         report.errors.push(game.name + ": " + error.message);
     }).then(function() {
         inspector.m_assertActive(generation);

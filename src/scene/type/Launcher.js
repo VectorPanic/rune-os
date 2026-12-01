@@ -539,6 +539,14 @@ runeos.scene.Launcher.prototype.launchSelected = function() {
     if (runeos.instance && runeos.instance.librarySync && runeos.instance.librarySync.publishing) return false;
     var tile = this.m_tilemaps["selection"].tile;
     if (!tile) return false;
+    if (tile.launchIssue) {
+        this.showError(tile.launchIssue.message);
+        return false;
+    }
+    if (!tile.source || !tile.source.trim()) {
+        this.m_showUnavailableGame(tile, "bundle-unavailable");
+        return false;
+    }
     return this.m_launcher.launch({
         source: tile.source,
         id: tile.gameId,
@@ -1327,11 +1335,12 @@ runeos.scene.Launcher.prototype.m_startScreensaver = function(request) {
  *
  * @param {string} state Launch event.
  * @param {Object} request Named launch request.
+ * @param {Error} [error] Preparation or launch failure.
  *
  * @returns {undefined}
  * @private
  */
-runeos.scene.Launcher.prototype.m_onLaunchChange = function(state, request) {
+runeos.scene.Launcher.prototype.m_onLaunchChange = function(state, request, error) {
     if (this.m_disposed) return;
     if ((state === "failed" || state === "cancelled") && runeos.instance.screenFade) runeos.instance.screenFade.reveal();
     if (state === "accepted" && request.kind !== "screensaver") {
@@ -1348,25 +1357,49 @@ runeos.scene.Launcher.prototype.m_onLaunchChange = function(state, request) {
         this.m_idle.reset();
         if (this.m_notification) this.m_notification.hide();
     } else if (state === "failed") {
-        this.m_showLaunchError(request);
+        this.m_showLaunchError(request, error);
     }
 };
 
 /**
- * Refreshes changed availability and presents failures for manual launches.
+ * Explains known installation failures while keeping the card available to read.
  *
  * @param {Object} request Failed launch metadata.
+ * @param {Error} [error] Failure details.
  *
  * @returns {undefined}
  * @private
  */
-runeos.scene.Launcher.prototype.m_showLaunchError = function(request) {
+runeos.scene.Launcher.prototype.m_showLaunchError = function(request, error) {
     this.m_idle.reset();
+    if (request.kind === "screensaver") return;
+
+    var tile = this.m_tilemaps["selection"].tile;
+    var target = tile && tile.gameId === request.id && tile.source === request.source ? tile : null;
+    if (this.m_showUnavailableGame(target, error && error.code)) return;
     if (this.catalog && request.data && request.data.installed === false) {
         this.catalog.refresh();
         this.m_updateCategoryHeader();
     }
-    if (request.kind !== "screensaver") this.showError(runeos.system.Config.getGroup("notifications").startError);
+    this.showError(runeos.system.Config.getGroup("notifications").startError);
+};
+
+/**
+ * Shows the reason on a matching game card and in the launcher notification.
+ *
+ * @param {?runeos.ui.tilemap.Tile} tile Matching card, if still selected.
+ * @param {string} [code] Launch failure code.
+ *
+ * @returns {boolean} Whether the failure was recognized.
+ * @private
+ */
+runeos.scene.Launcher.prototype.m_showUnavailableGame = function(tile, code) {
+    var messages = runeos.system.Config.getGroup("notifications");
+    var issue = runeos.launcher.GamePresentation.getLaunchIssue(code || "", messages);
+    if (!issue) return false;
+    if (tile) tile.launchIssue = issue;
+    this.showError(issue.message);
+    return true;
 };
 
 /**

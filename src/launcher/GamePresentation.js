@@ -41,6 +41,27 @@ runeos.launcher.GamePresentation.create = function(game, description) {
     };
 };
 
+/**
+ * Maps a reported launch issue to its card label and next step.
+ *
+ * @param {string} code Launch failure code.
+ * @param {Object} messages Configured notifications.
+ *
+ * @returns {?{label: string, message: string}}
+ */
+runeos.launcher.GamePresentation.getLaunchIssue = function(code, messages) {
+    switch (code) {
+        case "bundle-unavailable":
+            return {label: "Bundle unavailable", message: messages.launchBundleUnavailable};
+        case "files-unavailable":
+            return {label: "Files unavailable", message: messages.launchFilesUnavailable};
+        case "not-installed":
+            return {label: "Not installed", message: messages.launchNotInstalled};
+        default:
+            return null;
+    }
+};
+
 //------------------------------------------------------------------------------
 // Private static methods
 //------------------------------------------------------------------------------

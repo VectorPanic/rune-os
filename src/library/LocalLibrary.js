@@ -233,7 +233,9 @@ runeos.library.LocalLibrary.prototype.prepareGame = function(gameId) {
     if (this.m_disposed) return Promise.reject(new Error("Library is disposed."));
     var game = this.m_games && this.m_games.get(gameId);
     if (!game) return Promise.reject(new Error("Unknown game: " + gameId));
-    if (game.installed === false) return Promise.reject(new Error("Game is not installed: " + game.name));
+    if (game.installed === false) {
+        return Promise.reject(this.m_createLaunchError(this.installations[gameId], "Game is not installed: " + game.name));
+    }
     var library = this;
     var generation = this.m_generation;
     return this.m_inspector.check(game, false).then(function(report) {
@@ -244,7 +246,7 @@ runeos.library.LocalLibrary.prototype.prepareGame = function(gameId) {
                  * @type {!runeos.catalog.GameRegistry.Definition}
                  */ (game), report);
             library.errors = library.errors.concat(report.errors);
-            throw Error(report.errors.join("; "));
+            throw library.m_createLaunchError(report, "Game is not installed: " + game.name);
         }
         return game.binary;
     });
@@ -464,6 +466,21 @@ runeos.library.LocalLibrary.prototype.m_publishInspections = function(games, rep
     this.installations = Object.create(null);
     var library = this;
     games.forEach(function(game, index) { library.m_storeInspection(game, reports[index]); });
+};
+
+/**
+ * Preserves inspection diagnostics and the reason understood by the launcher.
+ *
+ * @param {Object|undefined} report Installation report, if available.
+ * @param {string} fallback Diagnostic text when no inspection is available.
+ *
+ * @returns {Error} Coded launch error.
+ * @private
+ */
+runeos.library.LocalLibrary.prototype.m_createLaunchError = function(report, fallback) {
+    var error = new Error(report && report.errors.length ? report.errors.join("; ") : fallback);
+    error.code = report && report.failureCode || "not-installed";
+    return error;
 };
 
 /**

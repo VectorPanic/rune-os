@@ -82,6 +82,13 @@ runeos.ui.tilemap.Tile = function(options) {
     this.badgeText = options.badgeText || "";
 
     /**
+     * Reported launch issue, cleared when the game is refreshed from the library.
+     *
+     * @type {?{label: string, message: string}}
+     */
+    this.launchIssue = null;
+
+    /**
      * Game modes displayed next to the development badge on focus.
      *
      * @type {!Array.<string>}
@@ -459,6 +466,7 @@ runeos.ui.tilemap.Tile.prototype.setLabels = function(values) {
     this.subtitle = values.subtitle || "";
     this.metadataText = values.metadataText || "";
     this.badgeText = values.badgeText || "";
+    this.launchIssue = null;
     this.modeLabels = (values.modeLabels || []).slice();
     this.matchReason = values.description || "";
 };
@@ -587,7 +595,7 @@ runeos.ui.tilemap.Tile.prototype.m_syncLabels = function() {
     labels.title = this.name;
     labels.subtitle = this.subtitle;
     labels.metadataText = this.metadataText;
-    labels.badgeText = this.badgeText;
+    labels.badgeText = this.launchIssue ? this.launchIssue.label : this.badgeText;
     labels.modeLabels = this.modeLabels;
     labels.description = this.matchReason;
     labels.selected = this.selected;
