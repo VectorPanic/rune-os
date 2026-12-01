@@ -547,9 +547,11 @@ runeos.ui.tilemap.Tile.prototype.m_drawFocusOutline = function() {
     if (!this.selected || width <= 0) return;
 
     var context = this["canvas"]["context"];
-    context.beginPath();
-    context.rect(width / 2, width / 2, this.width - width, this.height - width);
-    runeos.ui.FocusMarker.stroke(context, width, this.m_config.borderColor);
+    context.save();
+    context.lineWidth = width;
+    context.strokeStyle = this.m_config.borderColor;
+    context.strokeRect(width / 2, width / 2, this.width - width, this.height - width);
+    context.restore();
 };
 
 /**
@@ -612,7 +614,7 @@ runeos.ui.tilemap.Tile.prototype.m_renderSurface = function() {
     var background = this.m_config.backgroundColor;
     canvas.resize(this.width, this.height);
     canvas.clear();
-    canvas.drawFill(background);
+    canvas.drawFill(this.selected ? this.m_config.selectedBackgroundColor : background);
 
     var opacity = this.m_atlas["opacity"];
     if (opacity <= 0 || !this.backgroundColor || this.backgroundColor === background) return;
