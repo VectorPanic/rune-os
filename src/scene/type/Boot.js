@@ -275,6 +275,7 @@ runeos.scene.Boot.prototype.dispose = function(onDisposed) {
  * @protected
  */
 runeos.scene.Boot.prototype.m_construct = function(options) {
+    this.m_constructBackground();
     this.m_constructLogo();
 };
 
@@ -371,13 +372,23 @@ runeos.scene.Boot.prototype.m_playBootSound = function() {
 };
 
 /**
- * Constructs the display objects owned by this instance.
+ * Uses the launcher's initial glow behind the boot logo.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Boot.prototype.m_constructBackground = function() {
+    this["stage"].backgroundColor = this.m_config.backgroundColor;
+    this["stage"].addChild(new runeos.ui.LauncherBackground());
+};
+
+/**
+ * Adds the boot logo above the shared background.
  *
  * @returns {undefined}
  * @private
  */
 runeos.scene.Boot.prototype.m_constructLogo = function() {
-    this["stage"].backgroundColor = this.m_config.backgroundColor;
     this.m_logo = new runeos.ui.BootLogo(this.m_config, {
         width: runeos.display.Screen.DEFAULT_WIDTH,
         height: runeos.display.Screen.DEFAULT_HEIGHT
