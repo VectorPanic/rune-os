@@ -1,0 +1,216 @@
+//------------------------------------------------------------------------------
+// Constructor scope
+//------------------------------------------------------------------------------
+
+/**
+ * Creates a new CategoryPicker instance.
+ *
+ * @constructor
+ * @extends runeos.display.DisplayObject
+ *
+ * @param {number} width Launcher width.
+ * @param {number} height Launcher height.
+ * @param {Object} style Launcher panel colors.
+ *
+ * @class
+ * @classdesc
+ *
+ * Presents a bounded list of nonempty categories and keeps pending focus apart
+ * from the active category. The launcher owns input and commits the selection.
+ */
+runeos.ui.CategoryPicker = function(width, height, style) {
+
+    //--------------------------------------------------------------------------
+    // Super call
+    //--------------------------------------------------------------------------
+
+    runeos.display.DisplayObject.call(this, 0, 0, width, height);
+
+    //--------------------------------------------------------------------------
+    // Private properties
+    //--------------------------------------------------------------------------
+
+    /** @type {Object} @private */
+    this.m_style = style;
+
+    /** @type {!Array.<runeos.ui.tilemap.Tilemap>} @private */
+    this.m_maps = [];
+
+    /** @type {?runeos.ui.tilemap.Tilemap} @private */
+    this.m_active = null;
+
+    /** @type {number} @private */
+    this.m_index = 0;
+
+    /** @type {number} @private */
+    this.m_first = 0;
+
+    this.visible = false;
+};
+
+//------------------------------------------------------------------------------
+// Inheritance
+//------------------------------------------------------------------------------
+
+runeos.ui.CategoryPicker.prototype = Object.create(runeos.display.DisplayObject.prototype);
+runeos.ui.CategoryPicker.prototype.constructor = runeos.ui.CategoryPicker;
+
+//------------------------------------------------------------------------------
+// Private static constants
+//------------------------------------------------------------------------------
+
+/** @constant {number} @private */
+runeos.ui.CategoryPicker.ROWS = 8;
+
+/** @constant {number} @private */
+runeos.ui.CategoryPicker.ROW_HEIGHT = 42;
+
+//------------------------------------------------------------------------------
+// Public prototype methods (API)
+//------------------------------------------------------------------------------
+
+/**
+ * Opens on the active category when another category is available.
+ *
+ * @param {!Array.<runeos.ui.tilemap.Tilemap>} maps Launcher categories.
+ * @param {?runeos.ui.tilemap.Tilemap} active Current category.
+ * @returns {undefined}
+ */
+runeos.ui.CategoryPicker.prototype.show = function(maps, active) {
+    this.m_maps = maps.filter(function(map) { return map["length"] > 0; });
+    if (this.m_maps.length < 2) {
+        this.hide();
+        return;
+    }
+    this.m_active = active;
+    this.m_index = Math.max(0, this.m_maps.indexOf(active));
+    this.m_first = Math.max(0, this.m_index - runeos.ui.CategoryPicker.ROWS + 1);
+    this.visible = true;
+};
+
+/**
+ * Closes the list and releases references to its categories.
+ *
+ * @returns {undefined}
+ */
+runeos.ui.CategoryPicker.prototype.hide = function() {
+    this.visible = false;
+    this.m_maps = [];
+    this.m_active = null;
+};
+
+/** @returns {?runeos.ui.tilemap.Tilemap} Category at the current focus. */
+runeos.ui.CategoryPicker.prototype.getChoice = function() {
+    return this.m_maps[this.m_index] || null;
+};
+
+/**
+ * Moves by rows or pages and keeps the chosen category visible.
+ *
+ * @param {string} direction Navigation direction.
+ * @returns {undefined}
+ */
+runeos.ui.CategoryPicker.prototype.move = function(direction) {
+    var rows = runeos.ui.CategoryPicker.ROWS;
+    var offset = direction === "UP" ? -1 : direction === "DOWN" ? 1 :
+        direction === "LEFT" ? -rows : direction === "RIGHT" ? rows : 0;
+    this.m_index = Math.max(0, Math.min(this.m_maps.length - 1, this.m_index + offset));
+    this.m_first = Math.min(this.m_first, this.m_index);
+    this.m_first = Math.max(this.m_first, this.m_index - rows + 1);
+};
+
+//------------------------------------------------------------------------------
+// Override public prototype methods (ENGINE)
+//------------------------------------------------------------------------------
+
+/**
+ * Draws the category panel above the launcher.
+ *
+ * @returns {undefined}
+ * @override
+ * @ignore
+ */
+runeos.ui.CategoryPicker.prototype.render = function() {
+    runeos.display.DisplayObject.prototype.render.call(this);
+    var context = this["canvas"]["context"];
+    var width = Math.min(640, this.width - 32);
+    var rows = Math.min(runeos.ui.CategoryPicker.ROWS, this.m_maps.length);
+    var height = 112 + rows * runeos.ui.CategoryPicker.ROW_HEIGHT;
+    var left = Math.floor((this.width - width) / 2);
+    var top = Math.floor((this.height - height) / 2);
+
+    context.save();
+    try {
+        context.fillStyle = "rgba(0,0,0,0.65)";
+        context.fillRect(0, 0, this.width, this.height);
+        runeos.ui.PanelShape.trace(context, left + 0.5, top + 0.5, width - 1, height - 1);
+        context.fillStyle = this.m_style.headerBackgroundColor;
+        context.fill();
+        context.strokeStyle = this.m_style.headerDividerColor;
+        context.stroke();
+        this.m_drawContent(context, left, top, width, rows);
+    } finally {
+        context.restore();
+    }
+};
+
+//------------------------------------------------------------------------------
+// Private prototype methods
+//------------------------------------------------------------------------------
+
+/**
+ * Draws the heading, visible rows and navigation guidance.
+ *
+ * @param {CanvasRenderingContext2D} context Destination context.
+ * @param {number} left Panel left.
+ * @param {number} top Panel top.
+ * @param {number} width Panel width.
+ * @param {number} rows Visible row count.
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.CategoryPicker.prototype.m_drawContent = function(context, left, top, width, rows) {
+    var rowHeight = runeos.ui.CategoryPicker.ROW_HEIGHT;
+    context.textBaseline = "middle";
+    context.textAlign = "left";
+    context.font = runeos.text.Typography.TITLE;
+    context.fillStyle = "#ffffff";
+    context.fillText("Categories", left + 20, top + 32, width - 40);
+
+    context.font = runeos.text.Typography.BODY;
+    for (var i = 0; i < rows && this.m_first + i < this.m_maps.length; i++) {
+        this.m_drawRow(context, this.m_first + i, left + 16, top + 60 + i * rowHeight, width - 32);
+    }
+
+    var bottom = top + 84 + rows * rowHeight;
+    context.font = runeos.text.Typography.DETAIL;
+    context.fillStyle = this.m_style.headerMutedColor;
+    context.fillText("↑ ↓ Browse   ← → Page   Enter Choose   Esc Close", left + 20, bottom, width - 125);
+    context.textAlign = "right";
+    context.fillText((this.m_index + 1) + " of " + this.m_maps.length, left + width - 20, bottom);
+};
+
+/**
+ * Draws one category with separate focus and active indicators.
+ *
+ * @param {CanvasRenderingContext2D} context Destination context.
+ * @param {number} index Category index.
+ * @param {number} x Row left.
+ * @param {number} y Row top.
+ * @param {number} width Row width.
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.CategoryPicker.prototype.m_drawRow = function(context, index, x, y, width) {
+    var map = this.m_maps[index];
+    var focused = index === this.m_index;
+    var active = map === this.m_active;
+    if (focused) {
+        runeos.ui.PanelShape.trace(context, x + 0.5, y + 0.5, width - 1, 36);
+        context.strokeStyle = "#ffffff";
+        context.stroke();
+    }
+    context.fillStyle = active ? this.m_style.headerAccentColor : "#ffffff";
+    if (active) context.fillRect(x + 11, y + 11, 3, 15);
+    context.fillText(map.name, x + 24, y + 19, width - 36);
+};

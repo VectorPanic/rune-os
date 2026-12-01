@@ -68,7 +68,7 @@ runeos.launcher.SelectorInput.prototype.reset = function() {
  * @param {runeos.input.Keyboard} keyboard Sampled keyboard.
  * @param {?runeos.input.Gamepads} gamepads Optional sampled controllers.
  *
- * @returns {?string} refresh, launch, a direction, or null.
+ * @returns {?string} categories, refresh, launch, a direction, or null.
  */
 runeos.launcher.SelectorInput.prototype.read = function(step, keyboard, gamepads) {
     var action = this.m_readAction(step, keyboard, gamepads);
@@ -77,6 +77,38 @@ runeos.launcher.SelectorInput.prototype.read = function(step, keyboard, gamepads
         return action;
     }
     
+    return this.m_readNavigation(step, keyboard, gamepads);
+};
+
+/**
+ * Reads picker commands without routing input to launch or refresh actions.
+ *
+ * @param {number} step Elapsed time in milliseconds.
+ * @param {runeos.input.Keyboard} keyboard Sampled keyboard.
+ * @param {?runeos.input.Gamepads} gamepads Optional controllers.
+ * @returns {?string}
+ */
+runeos.launcher.SelectorInput.prototype.readPicker = function(step, keyboard, gamepads) {
+    if (this.m_isPickerRequested(keyboard, gamepads) || keyboard.justPressed("ESCAPE") ||
+        (gamepads && gamepads.justPressed(runeos.input.Gamepad.B))) return "close";
+    if (this.m_isLaunchRequested(keyboard, gamepads)) return "choose";
+    return this.m_readNavigation(step, keyboard, gamepads);
+};
+
+//------------------------------------------------------------------------------
+// Private prototype methods
+//------------------------------------------------------------------------------
+
+/**
+ * Shares directional input and repeat between the picker and the launcher.
+ *
+ * @param {number} step Elapsed time in milliseconds.
+ * @param {runeos.input.Keyboard} keyboard Sampled keyboard.
+ * @param {?runeos.input.Gamepads} gamepads Optional controllers.
+ * @returns {?string}
+ * @private
+ */
+runeos.launcher.SelectorInput.prototype.m_readNavigation = function(step, keyboard, gamepads) {
     var direction = this.m_readDirection(keyboard, gamepads);
     if (direction) {
         this.m_direction = direction;
@@ -87,9 +119,17 @@ runeos.launcher.SelectorInput.prototype.read = function(step, keyboard, gamepads
     return this.m_readRepeat(step, keyboard, gamepads);
 };
 
-//------------------------------------------------------------------------------
-// Private prototype methods
-//------------------------------------------------------------------------------
+/**
+ * Recognizes the category overview shortcut.
+ *
+ * @param {runeos.input.Keyboard} keyboard Sampled keyboard.
+ * @param {?runeos.input.Gamepads} gamepads Optional controllers.
+ * @returns {boolean}
+ * @private
+ */
+runeos.launcher.SelectorInput.prototype.m_isPickerRequested = function(keyboard, gamepads) {
+    return keyboard.justPressed("C") || !!(gamepads && gamepads.justPressed(runeos.input.Gamepad.Y));
+};
 
 /**
  * Reads selector shortcuts in their established priority order.
@@ -102,6 +142,7 @@ runeos.launcher.SelectorInput.prototype.read = function(step, keyboard, gamepads
  * @private
  */
 runeos.launcher.SelectorInput.prototype.m_readAction = function(step, keyboard, gamepads) {
+    if (this.m_isPickerRequested(keyboard, gamepads)) return "categories";
     if (this.m_isRefreshRequested(step, keyboard, gamepads)) return "refresh";
     if (this.m_isLaunchRequested(keyboard, gamepads)) return "launch";
 

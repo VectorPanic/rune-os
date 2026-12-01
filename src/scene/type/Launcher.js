@@ -117,6 +117,14 @@ runeos.scene.Launcher = function(options) {
     this.m_categoryHeader = null;
 
     /**
+     * Modal category navigation for direct jumps.
+     *
+     * @type {runeos.ui.CategoryPicker}
+     * @private
+     */
+    this.m_categoryPicker = null;
+
+    /**
      * Whether the first entrance has already been shown.
      *
      * @type {boolean}
@@ -509,6 +517,7 @@ runeos.scene.Launcher.prototype.setLibrary = function(library) {
  */
 runeos.scene.Launcher.prototype.applyCatalog = function(catalog) {
     if (this.m_disposed || !this.catalog) return;
+    this.m_categoryPicker.hide();
     this.catalog.setData(catalog.games, catalog.categories, catalog.tags);
     this.m_catalogReady = true;
     this.m_updateEmptyLibraryMessage();
@@ -588,6 +597,7 @@ runeos.scene.Launcher.prototype.init = function(previousScene) {
  */
 runeos.scene.Launcher.prototype.render = function(canvas) {
     if (this.m_categoryGlitch) this.m_categoryGlitch.render(canvas);
+    canvas.renderDisplayObject(this.m_categoryPicker);
 };
 
 /**
@@ -654,10 +664,36 @@ runeos.scene.Launcher.prototype.m_playPendingStopSound = function() {
  * @private
  */
 runeos.scene.Launcher.prototype.m_handleInput = function(step) {
+    if (this.m_categoryPicker.visible) {
+        this.m_handleCategoryPicker(step);
+        return;
+    }
     var command = this.m_selectorInput.read(step, this["keyboard"], this["gamepads"]);
-    if (command === "refresh") this.m_refreshLibrary(true);
+    if (command === "categories") this.m_categoryPicker.show(this.m_tilemaps["tilemaps"], this.m_tilemaps["selected"]);
+    else if (command === "refresh") this.m_refreshLibrary(true);
     else if (command === "launch") this.launchSelected();
     else if (command) this.m_tilemaps.navigate(command);
+};
+
+/**
+ * Routes modal input to the overview and commits only a current category.
+ *
+ * @param {number} step Elapsed time in milliseconds.
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Launcher.prototype.m_handleCategoryPicker = function(step) {
+    var command = this.m_selectorInput.readPicker(step, this["keyboard"], this["gamepads"]);
+    if (command === "choose" || command === "close") {
+        var category = this.m_categoryPicker.getChoice();
+        this.m_categoryPicker.hide();
+        this.m_selectorInput.reset();
+        if (command === "choose" && category && this.m_tilemaps["tilemaps"].indexOf(category) !== -1) {
+            this.m_tilemaps.select(category, true, "navigation");
+        }
+    } else if (command) {
+        this.m_categoryPicker.move(command);
+    }
 };
 
 /**
@@ -696,6 +732,7 @@ runeos.scene.Launcher.prototype.dispose = function(onDisposed) {
         return;
     }
     
+    this.m_categoryPicker.dispose();
     this.m_disposed = true;
     this.m_idle.dispose();
     this.m_launcher.dispose();
@@ -1260,6 +1297,7 @@ runeos.scene.Launcher.prototype.m_constructContent = function(options) {
         textConfig: this.m_textConfig
     });
     this["stage"].addChild(this.m_tilemaps);
+    this.m_categoryPicker = new runeos.ui.CategoryPicker(this.m_tilemaps.width, this.m_tilemaps.height, this.m_config);
     this.m_categoryHeader = new runeos.ui.CategoryHeader({
         width: this.m_tilemaps.width,
         config: this.m_config,

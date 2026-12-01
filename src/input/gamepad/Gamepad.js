@@ -147,6 +147,22 @@ runeos.input.Gamepad.DIRECTIONS = ["LEFT", "RIGHT", "UP", "DOWN"];
 runeos.input.Gamepad.A = 0;
 
 /**
+ * Right face button in the standard browser mapping.
+ *
+ * @type {number}
+ * @const
+ */
+runeos.input.Gamepad.B = 1;
+
+/**
+ * Upper face button in the standard browser mapping.
+ *
+ * @type {number}
+ * @const
+ */
+runeos.input.Gamepad.Y = 3;
+
+/**
  * Select / Back / View button index in the standard browser mapping.
  *
  * @type {number}
