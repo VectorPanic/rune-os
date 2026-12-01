@@ -71,6 +71,7 @@ google-closure-compiler \
 --js "./../../src/ui/tilemap/TilemapOptions.js" \
 --js "./../../src/ui/tilemap/TileLabels.js" \
 --js "./../../src/ui/tilemap/TileAtlas.js" \
+--js "./../../src/ui/FocusMarker.js" \
 --js "./../../src/ui/tilemap/Tile.js" \
 --js "./../../src/ui/tilemap/TileLayout.js" \
 --js "./../../src/ui/tilemap/Tilemap.js" \

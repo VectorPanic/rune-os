@@ -537,7 +537,7 @@ runeos.ui.tilemap.Tile.prototype.dispose = function() {
 //------------------------------------------------------------------------------
 
 /**
- * Draws the focus outline only on the card targeted by navigation.
+ * Draws the focus outline on the card targeted by navigation.
  *
  * @returns {undefined}
  * @private
@@ -547,14 +547,9 @@ runeos.ui.tilemap.Tile.prototype.m_drawFocusOutline = function() {
     if (!this.selected || width <= 0) return;
 
     var context = this["canvas"]["context"];
-    context.save();
-    try {
-        context.strokeStyle = this.m_config.borderColor;
-        context.lineWidth = width;
-        context.strokeRect(width / 2, width / 2, this.width - width, this.height - width);
-    } finally {
-        context.restore();
-    }
+    context.beginPath();
+    context.rect(width / 2, width / 2, this.width - width, this.height - width);
+    runeos.ui.FocusMarker.stroke(context, width, this.m_config.borderColor);
 };
 
 /**

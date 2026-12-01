@@ -205,8 +205,7 @@ runeos.ui.CategoryPicker.prototype.m_drawRow = function(context, index, x, y, wi
     var active = map === this.m_active;
     if (focused) {
         runeos.ui.PanelShape.trace(context, x + 0.5, y + 0.5, width - 1, 36);
-        context.strokeStyle = "#ffffff";
-        context.stroke();
+        runeos.ui.FocusMarker.stroke(context, 1, "#ffffff");
     }
     context.fillStyle = active ? this.m_style.headerAccentColor : "#ffffff";
     if (active) context.fillRect(x + 11, y + 11, 3, 15);
