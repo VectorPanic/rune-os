@@ -63,7 +63,7 @@ runeos.ui.CategoryPicker.prototype.constructor = runeos.ui.CategoryPicker;
 runeos.ui.CategoryPicker.ROWS = 8;
 
 /** @constant {number} @private */
-runeos.ui.CategoryPicker.ROW_HEIGHT = 42;
+runeos.ui.CategoryPicker.ROW_HEIGHT = 36;
 
 //------------------------------------------------------------------------------
 // Public prototype methods (API)
@@ -175,7 +175,6 @@ runeos.ui.CategoryPicker.prototype.m_drawContent = function(context, left, top, 
     context.fillStyle = "#ffffff";
     context.fillText("Categories", left + padding, top + 32, width - 2 * padding);
 
-    context.font = runeos.text.Typography.BODY;
     for (var i = 0; i < rows && this.m_first + i < this.m_maps.length; i++) {
         this.m_drawRow(context, this.m_first + i, left + padding, top + 60 + i * rowHeight, width - 2 * padding);
     }
@@ -201,13 +200,56 @@ runeos.ui.CategoryPicker.prototype.m_drawContent = function(context, left, top, 
  */
 runeos.ui.CategoryPicker.prototype.m_drawRow = function(context, index, x, y, width) {
     var map = this.m_maps[index];
-    var focused = index === this.m_index;
-    var active = map === this.m_active;
-    if (focused) {
-        runeos.ui.PanelShape.trace(context, x + 0.5, y + 0.5, width - 1, 36);
+    var height = runeos.ui.CategoryPicker.ROW_HEIGHT - 4;
+    this.m_drawRowSurface(context, x, y, width, height, index);
+    this.m_drawRowLabels(context, map, x + 12, y + height / 2, width - 24);
+};
+
+/**
+ * Distinguishes the active category surface from the pending focus outline.
+ *
+ * @param {CanvasRenderingContext2D} context Destination context.
+ * @param {number} x Row left.
+ * @param {number} y Row top.
+ * @param {number} width Row width.
+ * @param {number} height Row height.
+ * @param {number} index Category index.
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.CategoryPicker.prototype.m_drawRowSurface = function(context, x, y, width, height, index) {
+    if (this.m_maps[index] === this.m_active) {
+        runeos.ui.PanelShape.draw(context, x, y, width, height,
+            runeos.system.Config.SELECTED_SURFACE, this.m_style.headerAccentColor);
+    }
+    if (index === this.m_index) {
+        runeos.ui.PanelShape.trace(context, x + 0.5, y + 0.5, width - 1, height - 1);
         runeos.ui.FocusMarker.stroke(context, 1, "#ffffff");
     }
-    context.fillStyle = active ? this.m_style.headerAccentColor : "#ffffff";
-    if (active) context.fillRect(x + 11, y + 11, 3, 15);
-    context.fillText(map.name, x + 24, y + 19, width - 36);
+};
+
+/**
+ * Fits the category name beside a right-aligned game count.
+ *
+ * @param {CanvasRenderingContext2D} context Destination context.
+ * @param {runeos.ui.tilemap.Tilemap} map Category being drawn.
+ * @param {number} x Text area left.
+ * @param {number} y Shared text baseline.
+ * @param {number} width Text area width.
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.CategoryPicker.prototype.m_drawRowLabels = function(context, map, x, y, width) {
+    var count = map["length"];
+    var label = count + (count === 1 ? " game" : " games");
+    context.font = runeos.text.Typography.DETAIL;
+    context.textAlign = "right";
+    context.fillStyle = this.m_style.headerMutedColor;
+    context.fillText(label, x + width, y);
+    var available = width - context.measureText(label).width - 16;
+
+    context.font = runeos.text.Typography.BODY;
+    context.textAlign = "left";
+    context.fillStyle = "#ffffff";
+    if (available > 0) context.fillText(map.name, x, y, available);
 };

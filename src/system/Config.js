@@ -186,6 +186,13 @@ runeos.system.Config.SHELL_BACKGROUND = "#101722";
 runeos.system.Config.PANEL_BACKGROUND = "#151c28";
 
 /**
+ * Muted Rune accent surface for the active selection.
+ *
+ * @constant {string}
+ */
+runeos.system.Config.SELECTED_SURFACE = "#332839";
+
+/**
  * Shared divider and outline color for passive surfaces.
  *
  * @constant {string}
@@ -302,7 +309,7 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
         inactiveOpacity: 0.65,
         borderWidthPx: 2,
         borderColor: "#ff7078",
-        selectedBackgroundColor: "#332839",
+        selectedBackgroundColor: runeos.system.Config.SELECTED_SURFACE,
         shadowOpacity: 0.2,
         shadowOffsetXPx: 8,
         shadowOffsetYPx: 10,
