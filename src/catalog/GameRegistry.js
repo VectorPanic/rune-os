@@ -75,6 +75,7 @@ runeos.catalog.GameRegistry = function(tags, baseTags) {
  *     name: string,
  *     binary: string,
  *     stage: (string|undefined),
+ *     version: (string|undefined),
  *     year: (number|undefined),
  *     promotion: (number|undefined),
  *     description: (string|undefined),
@@ -260,6 +261,10 @@ runeos.catalog.GameRegistry.prototype.clear = function() {
  */
 runeos.catalog.GameRegistry.prototype.m_validateGame = function(game, modifiers) {
     runeos.catalog.GameRegistry.getStage(game);
+    if (game.version !== undefined &&
+        (typeof game.version !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,49}$/.test(game.version))) {
+        throw Error("Invalid version");
+    }
     if (runeos.catalog.GameRegistry.getType(game) === "screensaver") throw Error("Use screensaver metadata for screensavers");
     runeos.util.Validation.validateText(game.name, "name");
     runeos.util.Validation.validatePath(game.image, "image");

@@ -35,7 +35,7 @@ runeos.launcher.GamePresentation.create = function(game, description) {
         title: typeof game.name === "string" ? game.name : "",
         subtitle: typeof game.developer === "string" ? game.developer.trim() : "",
         metadataText: runeos.launcher.GamePresentation.m_getMetadata(game),
-        badgeText: game.stage === "alpha" ? "Alpha" : game.stage === "beta" ? "Beta" : "",
+        badgeText: runeos.launcher.GamePresentation.m_getStageLabel(game),
         modeLabels: modes,
         description: runeos.launcher.GamePresentation.m_getDescription(description || "", modes)
     };
@@ -67,7 +67,19 @@ runeos.launcher.GamePresentation.getLaunchIssue = function(code, messages) {
 //------------------------------------------------------------------------------
 
 /**
- * Formats a release year and player count, omitting absent or invalid values.
+ * Formats an explicitly declared development stage for the game badge.
+ *
+ * @param {runeos.catalog.GameRegistry.Definition} game Game metadata.
+ * @returns {string} Development stage label, if declared.
+ * @private
+ */
+runeos.launcher.GamePresentation.m_getStageLabel = function(game) {
+    var stage = game.stage;
+    return stage ? stage.charAt(0).toUpperCase() + stage.slice(1) : "";
+};
+
+/**
+ * Formats the version, release year and player count, omitting absent values.
  *
  * @param {runeos.catalog.GameRegistry.Definition} game Game metadata.
  *
@@ -83,7 +95,8 @@ runeos.launcher.GamePresentation.m_getMetadata = function(game) {
         count = players.min === players.max ? String(players.min) : players.min + "-" + players.max;
         count += players.max === 1 ? " player" : " players";
     }
-    return year && count ? year + " (" + count + ")" : year || count;
+    var details = year && count ? year + " (" + count + ")" : year || count;
+    return [game.version ? "Version " + game.version : "", details].filter(Boolean).join(" · ");
 };
 
 /**
