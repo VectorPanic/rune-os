@@ -120,6 +120,14 @@ runeos.ui.CategoryHeader = function(options) {
     this.m_positionField = null;
 
     /**
+     * Active category and visible indicator row in local coordinates.
+     *
+     * @type {{index: number, total: number, count: number, x: number}}
+     * @private
+     */
+    this.m_indicator = {index: -1, total: 0, count: 0, x: 0};
+
+    /**
      * Subtle category description aligned with the title.
      *
      * @type {runeos.text.TextField}
@@ -194,6 +202,22 @@ runeos.ui.CategoryHeader.TEXT_PADDING = 4;
  * @constant {number}
  */
 runeos.ui.CategoryHeader.TOP_PADDING = 4;
+
+/**
+ * Horizontal space reserved for each category mark.
+ *
+ * @constant {number}
+ * @private
+ */
+runeos.ui.CategoryHeader.INDICATOR_STEP = 20;
+
+/**
+ * Maximum number of category marks in the header.
+ *
+ * @constant {number}
+ * @private
+ */
+runeos.ui.CategoryHeader.INDICATOR_LIMIT = 7;
 
 /**
  * Space between the category heading and its description.
@@ -302,6 +326,8 @@ runeos.ui.CategoryHeader.prototype.setCategory = function(name, description, ind
     this.visible = Boolean(title);
     var detail = description || "";
     var count = title && typeof gameCount === "number" ? gameCount + (gameCount === 1 ? " game" : " games") : "";
+    this.m_indicator.index = index;
+    this.m_indicator.total = total;
     var position = total > 0 ? (index + 1) + " of " + total : "";
     if (this.m_titleField.text === title && this.m_descriptionField.text === detail && this.m_positionField.text === position && this.m_countField.text === count) return;
     this.m_titleField.text = title;
@@ -353,6 +379,7 @@ runeos.ui.CategoryHeader.prototype.setContentBounds = function(left, width) {
 runeos.ui.CategoryHeader.prototype.render = function() {
     runeos.display.DisplayObjectContainer.prototype.render.call(this);
     this.m_drawDivider();
+    this.m_drawIndicator();
 };
 
 /**
@@ -419,6 +446,35 @@ runeos.ui.CategoryHeader.prototype.m_drawDivider = function() {
     context.fillStyle = this.m_style.headerDividerColor;
     context.fillRect(0, this.height - 1, this.width, 1);
     context.restore();
+};
+
+/**
+ * Draws a compact window of category marks next to the numeric position.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.CategoryHeader.prototype.m_drawIndicator = function() {
+    var indicator = this.m_indicator;
+    if (indicator.count < 2) return;
+
+    var context = this["canvas"]["context"];
+    var position = this.m_positionField;
+    var first = Math.max(0, Math.min(indicator.total - indicator.count,
+        indicator.index - Math.floor(indicator.count / 2)));
+    var y = Math.floor(position.y + (position.height - 4) / 2);
+
+    context.save();
+    try {
+        for (var i = 0; i < indicator.count; i++) {
+            var active = first + i === indicator.index;
+            var width = active ? 16 : 6;
+            context.fillStyle = active ? this.m_style.headerAccentColor : this.m_style.headerMutedColor;
+            context.fillRect(indicator.x + i * runeos.ui.CategoryHeader.INDICATOR_STEP + (16 - width) / 2, y, width, 4);
+        }
+    } finally {
+        context.restore();
+    }
 };
 
 /**
@@ -511,23 +567,50 @@ runeos.ui.CategoryHeader.prototype.m_layoutHeading = function(left, available) {
     var title = this.m_titleField;
     var count = this.m_countField;
     var position = this.m_positionField;
-    var metadataWidth = Math.floor(available / 2);
-    position.width = position.text ? Math.min(metadataWidth,
-        Math.ceil(position["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING) : 0;
-    var countWidth = Math.ceil(count["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING;
-    var gap = runeos.ui.CategoryHeader.LABEL_GAP;
-    var positionGap = position.width ? gap : 0;
-    count.width = count.visible && countWidth + positionGap <= metadataWidth - position.width ? countWidth : 0;
-    var used = position.width + count.width + (count.width ? positionGap : 0);
-    var titleWidth = Math.max(0, available - used - (used ? gap : 0));
-    title.width = Math.min(Math.ceil(title["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING, titleWidth);
+    var used = this.m_layoutMetadata(left, available);
+    var gap = used ? runeos.ui.CategoryHeader.LABEL_GAP : 0;
+    title.width = Math.min(Math.ceil(title["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING,
+        Math.max(0, available - used - gap));
     var fadeRemaining = this.m_titleFadeRemaining / runeos.ui.CategoryHeader.TITLE_FADE_MS;
     title.x = left + this.m_titleSlideDistance * fadeRemaining * fadeRemaining;
     title.y = this.m_descriptionField.visible ? runeos.ui.CategoryHeader.TOP_PADDING : (this.height - title.height) / 2;
-    position.x = left + available - position.width;
-    count.x = position.x - count.width - (count.width ? positionGap : 0);
     count.y = title.y + (title.height - count.height) / 2;
     position.y = title.y + (title.height - position.height) / 2;
+};
+
+/**
+ * Reserves room for the numeric position, game count and optional marks.
+ *
+ * @param {number} left Content left edge.
+ * @param {number} available Available content width.
+ *
+ * @returns {number} Width reserved for the metadata.
+ * @private
+ */
+runeos.ui.CategoryHeader.prototype.m_layoutMetadata = function(left, available) {
+    var position = this.m_positionField;
+    var count = this.m_countField;
+    var indicator = this.m_indicator;
+    var gap = runeos.ui.CategoryHeader.LABEL_GAP;
+    var budget = Math.floor(available / 2);
+    position.width = position.text ? Math.min(budget,
+        Math.ceil(position["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING) : 0;
+    position.x = left + available - position.width;
+
+    var remaining = budget - position.width;
+    var countWidth = Math.ceil(count["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING;
+    var countGap = position.width ? gap : 0;
+    count.width = count.visible && countWidth + countGap <= remaining ? countWidth : 0;
+    var used = position.width + count.width + (count.width ? countGap : 0);
+
+    var slots = Math.max(0, Math.floor((budget - used - gap) / runeos.ui.CategoryHeader.INDICATOR_STEP));
+    indicator.count = indicator.index >= 0 && indicator.index < indicator.total ?
+        Math.min(indicator.total, runeos.ui.CategoryHeader.INDICATOR_LIMIT, slots) : 0;
+    var marksWidth = indicator.count >= 2 ? indicator.count * runeos.ui.CategoryHeader.INDICATOR_STEP + gap : 0;
+    indicator.x = position.x - marksWidth;
+    count.x = left + available - used - marksWidth;
+
+    return used + marksWidth;
 };
 
 /**
