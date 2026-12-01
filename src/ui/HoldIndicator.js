@@ -82,6 +82,14 @@ runeos.ui.HoldIndicator = function(options) {
  */
 runeos.ui.HoldIndicator.MAX_WIDTH = 248;
 
+/**
+ * Smallest label font size in backing canvas pixels.
+ *
+ * @constant {number}
+ * @private
+ */
+runeos.ui.HoldIndicator.MIN_TEXT_PX = 11;
+
 //------------------------------------------------------------------------------
 // Public prototype methods (API)
 //------------------------------------------------------------------------------
@@ -115,12 +123,14 @@ runeos.ui.HoldIndicator.prototype.render = function(canvas) {
     var panel = this.m_getPanel(canvas.width / scale);
     if (panel.width < 2 || !this.m_region.capture(canvas, this.m_getBounds(panel, scale))) return;
 
+    var trackHeight = Math.min(panel.height - 4, Math.max(this.m_config.strokeWidthPx, 2 / scale));
     var context = canvas["context"];
     context.save();
     try {
         this.m_prepareContext(context, scale);
         this.m_renderPanel(context, panel);
-        this.m_renderProgress(context, panel);
+        var hasLabel = this.m_renderLabel(context, panel, scale, trackHeight);
+        this.m_renderProgress(context, panel, hasLabel, trackHeight);
     } finally {
         context.restore();
     }
@@ -226,7 +236,7 @@ runeos.ui.HoldIndicator.prototype.m_prepareContext = function(context, scale) {
 };
 
 /**
- * Draws the shared panel surface and the hold instruction.
+ * Draws the shared panel surface.
  *
  * @param {CanvasRenderingContext2D} context Shared drawing context.
  * @param {{x: number, y: number, width: number, height: number}} panel Logical panel.
@@ -242,14 +252,34 @@ runeos.ui.HoldIndicator.prototype.m_renderPanel = function(context, panel) {
     context.globalAlpha = 1;
     context.strokeStyle = this.m_config.borderColor;
     context.stroke();
+};
 
-    if (panel.height < 32 || panel.width < 40) return;
-    context.font = runeos.text.Typography.BODY;
+/**
+ * Draws the instruction only if it fits at a readable canvas resolution.
+ *
+ * @param {CanvasRenderingContext2D} context Shared drawing context.
+ * @param {{x: number, y: number, width: number, height: number}} panel Logical panel.
+ * @param {number} scale Canvas pixels per logical pixel.
+ * @param {number} trackHeight Progress bar height in logical pixels.
+ *
+ * @returns {boolean} Whether the label was drawn.
+ * @private
+ */
+runeos.ui.HoldIndicator.prototype.m_renderLabel = function(context, panel, scale, trackHeight) {
+    var text = runeos.system.Config.getGroup("text");
+    var label = this.m_config.label;
+    var size = Math.max(text.bodySizePx, Math.ceil(runeos.ui.HoldIndicator.MIN_TEXT_PX / scale));
+    var room = panel.height - trackHeight - 16;
+    if (!label || size > room || panel.width <= 24) return false;
+
+    context.font = size + "px " + text.bodyFamily;
+    if (context.measureText(label).width > panel.width - 24) return false;
+
     context.fillStyle = this.m_config.textColor;
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.fillText(this.m_config.label, panel.x + panel.width / 2,
-        panel.y + panel.height / 2 - 4, panel.width - 24);
+    context.fillText(label, panel.x + panel.width / 2, panel.y + room / 2 + 4);
+    return true;
 };
 
 /**
@@ -257,16 +287,17 @@ runeos.ui.HoldIndicator.prototype.m_renderPanel = function(context, panel) {
  *
  * @param {CanvasRenderingContext2D} context Shared drawing context.
  * @param {{x: number, y: number, width: number, height: number}} panel Logical panel.
+ * @param {boolean} hasLabel Whether there is a label above the progress bar.
+ * @param {number} height Progress bar height in logical pixels.
  *
  * @returns {undefined}
  * @private
  */
-runeos.ui.HoldIndicator.prototype.m_renderProgress = function(context, panel) {
+runeos.ui.HoldIndicator.prototype.m_renderProgress = function(context, panel, hasLabel, height) {
     var inset = Math.min(16, panel.width / 4);
     var width = panel.width - 2 * inset;
-    var height = this.m_config.strokeWidthPx;
     var x = panel.x + inset;
-    var y = panel.y + (panel.height < 32 ? (panel.height - height) / 2 : panel.height - 12 - height);
+    var y = panel.y + (hasLabel ? panel.height - 12 - height : (panel.height - height) / 2);
 
     context.fillStyle = this.m_config.textColor;
     context.globalAlpha = this.m_config.trackOpacity;
