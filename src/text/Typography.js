@@ -121,6 +121,7 @@ runeos.text.Typography.m_roles = Object.freeze({
     }),
     stage: Object.freeze({
         font: "stage",
+        weight: 600,
         padding: 6,
         speed: 0,
         opacity: "stageOpacity"
@@ -238,5 +239,6 @@ runeos.text.Typography.m_getRole = function(role) {
  */
 runeos.text.Typography.m_getFont = function(definition, config) {
     var heading = definition.font === "title" || definition.font === "game";
-    return config[definition.font + "SizePx"] + "px " + (heading ? config.headingFamily : config.bodyFamily);
+    var weight = definition.weight ? definition.weight + " " : "";
+    return weight + config[definition.font + "SizePx"] + "px " + (heading ? config.headingFamily : config.bodyFamily);
 };

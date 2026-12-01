@@ -257,6 +257,18 @@ runeos.ui.tilemap.TileLabels = function(options) {
 };
 
 //------------------------------------------------------------------------------
+// Private static properties
+//------------------------------------------------------------------------------
+
+/**
+ * Corner radius for compact status and mode labels, in logical pixels.
+ *
+ * @const {number}
+ * @private
+ */
+runeos.ui.tilemap.TileLabels.BADGE_RADIUS = 5;
+
+//------------------------------------------------------------------------------
 // Public prototype getter and setter methods
 //------------------------------------------------------------------------------
 
@@ -396,9 +408,9 @@ runeos.ui.tilemap.TileLabels.prototype.render = function(canvas) {
     if (this.m_disposed) return;
     this.refresh();
     this.m_renderLabelBackdrop(canvas["context"]);
-    this.m_drawBadge(canvas["context"], this.m_badgeField, this.m_config.labelAccentColor);
+    this.m_drawBadge(canvas["context"], this.m_badgeField);
     this.m_modeFields.forEach(function(field) {
-        this.m_drawBadge(canvas["context"], field, this.m_config.badgeBorderColor);
+        this.m_drawBadge(canvas["context"], field);
     }, this);
     for (var i = 0; i < this.m_fields.length; i++) canvas.renderDisplayObject(this.m_fields[i]);
 };
@@ -702,37 +714,28 @@ runeos.ui.tilemap.TileLabels.prototype.m_updateTextShadows = function(enabled) {
  *
  * @param {CanvasRenderingContext2D} context Destination drawing context.
  * @param {runeos.text.TextField} field Positioned badge text.
- * @param {string} border Outline color.
  *
  * @returns {undefined}
  * @private
  */
-runeos.ui.tilemap.TileLabels.prototype.m_drawBadge = function(context, field, border) {
+runeos.ui.tilemap.TileLabels.prototype.m_drawBadge = function(context, field) {
     if (!field.visible || field.alpha <= 0) return;
 
     var padding = this.m_config.stagePaddingPx;
     var vertical = Math.floor(padding / 2);
     var height = field.height + vertical * 2;
     var width = field.width + padding * 2;
-    var radius = Math.min(height / 2, width / 2);
-    var left = field.x - padding;
-    var top = field.y - vertical;
-    var right = left + width;
-    var bottom = top + height;
+    var x = field.x - padding;
+    var y = field.y - vertical;
 
     context.save();
     try {
         context.globalAlpha *= field.alpha;
         context.fillStyle = this.m_config.stageBackgroundColor;
-        context.strokeStyle = border;
+        context.strokeStyle = this.m_config.badgeBorderColor;
         context.lineWidth = 1;
-        context.beginPath();
-        context.moveTo(left + radius, top);
-        context.arcTo(right, top, right, bottom, radius);
-        context.arcTo(right, bottom, left, bottom, radius);
-        context.arcTo(left, bottom, left, top, radius);
-        context.arcTo(left, top, right, top, radius);
-        context.closePath();
+        runeos.ui.PanelShape.trace(context, x + 0.5, y + 0.5, width - 1, height - 1,
+            runeos.ui.tilemap.TileLabels.BADGE_RADIUS);
         context.fill();
         context.stroke();
     } finally {

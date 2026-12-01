@@ -313,11 +313,11 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
         labelGradientOpacity: 0.75,
         labelGradientPaddingPx: 24,
         labelImageTextColor: "#ffffff",
-        labelAccentColor: "#ff7078",
+        labelAccentColor: "#c4daf4",
         stageBackgroundColor: runeos.system.Config.PANEL_BACKGROUND,
         badgeBorderColor: "#63758f",
         badgeTextColor: "#ffffff",
-        stagePaddingPx: 6,
+        stagePaddingPx: 7,
         labelShadowColor: "rgba(0,0,0,0.65)",
         labelShadowBlurPx: 2,
         labelShadowOffsetYPx: 1

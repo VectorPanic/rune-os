@@ -32,13 +32,15 @@ runeos.ui.PanelShape.RADIUS = 8;
  * @param {number} y Top edge.
  * @param {number} width Panel width.
  * @param {number} height Panel height.
+ * @param {number} [cornerRadius] Corner radius, in logical pixels.
  *
  * @returns {undefined}
  */
-runeos.ui.PanelShape.trace = function(context, x, y, width, height) {
+runeos.ui.PanelShape.trace = function(context, x, y, width, height, cornerRadius) {
     var right = x + width;
     var bottom = y + height;
-    var radius = Math.max(0, Math.min(runeos.ui.PanelShape.RADIUS, width / 2, height / 2));
+    var limit = cornerRadius === undefined ? runeos.ui.PanelShape.RADIUS : cornerRadius;
+    var radius = Math.max(0, Math.min(limit, width / 2, height / 2));
     context.beginPath();
     context.moveTo(x + radius, y);
     context.arcTo(right, y, right, bottom, radius);
