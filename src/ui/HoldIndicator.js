@@ -71,6 +71,18 @@ runeos.ui.HoldIndicator = function(options) {
 };
 
 //------------------------------------------------------------------------------
+// Private static constants
+//------------------------------------------------------------------------------
+
+/**
+ * Maximum panel width in logical pixels.
+ *
+ * @constant {number}
+ * @private
+ */
+runeos.ui.HoldIndicator.MAX_WIDTH = 248;
+
+//------------------------------------------------------------------------------
 // Public prototype methods (API)
 //------------------------------------------------------------------------------
 
@@ -99,18 +111,16 @@ runeos.ui.HoldIndicator.prototype.show = function(progress) {
 runeos.ui.HoldIndicator.prototype.render = function(canvas) {
     this.restore();
     if (this.m_disposed || !this.m_visible || canvas.width <= 0 || canvas.height <= 0) return;
-    if (!this.m_region.capture(canvas, this.m_getBounds(canvas))) return;
-    var context = canvas["context"];
     var scale = canvas.height / runeos.display.Screen.DEFAULT_HEIGHT;
-    var x = canvas.width / scale / 2;
-    var y = runeos.display.Screen.DEFAULT_HEIGHT - this.m_config.marginPx - this.m_config.sizePx / 2;
-    var radius = this.m_config.sizePx / 2 - this.m_config.strokeWidthPx - 3;
+    var panel = this.m_getPanel(canvas.width / scale);
+    if (panel.width < 2 || !this.m_region.capture(canvas, this.m_getBounds(panel, scale))) return;
+
+    var context = canvas["context"];
     context.save();
     try {
         this.m_prepareContext(context, scale);
-        this.m_renderBackground(context, x, y);
-        this.m_renderTrack(context, x, y, radius);
-        this.m_renderProgress(context, x, y, radius);
+        this.m_renderPanel(context, panel);
+        this.m_renderProgress(context, panel);
     } finally {
         context.restore();
     }
@@ -153,28 +163,42 @@ runeos.ui.HoldIndicator.prototype.dispose = function() {
 //------------------------------------------------------------------------------
 
 /**
- * Converts the indicator's logical bounds to a clipped physical pixel region.
- * One extra pixel around each edge includes antialiasing at the circle boundary.
+ * Positions the panel at the bottom of the logical viewport.
  *
- * @param {runeos.display.Canvas} canvas Shared output canvas.
+ * @param {number} width Viewport width in logical pixels.
  *
- * @returns {Object} Integer x, y, width and height in canvas pixels.
+ * @returns {{x: number, y: number, width: number, height: number}}
  * @private
  */
-runeos.ui.HoldIndicator.prototype.m_getBounds = function(canvas) {
-    var scale = canvas.height / runeos.display.Screen.DEFAULT_HEIGHT;
-    var size = this.m_config.sizePx * scale;
-    var left = (canvas.width - size) / 2;
-    var top = canvas.height - (this.m_config.marginPx + this.m_config.sizePx) * scale;
-    var x = Math.max(0, Math.floor(left) - 1);
-    var y = Math.max(0, Math.floor(top) - 1);
-    var right = Math.min(canvas.width, Math.ceil(left + size) + 1);
-    var bottom = Math.min(canvas.height, Math.ceil(top + size) + 1);
+runeos.ui.HoldIndicator.prototype.m_getPanel = function(width) {
+    var panelWidth = Math.max(0, Math.min(runeos.ui.HoldIndicator.MAX_WIDTH, width - 16));
+    var height = this.m_config.sizePx;
+    return {
+        x: (width - panelWidth) / 2,
+        y: runeos.display.Screen.DEFAULT_HEIGHT - this.m_config.marginPx - height,
+        width: panelWidth,
+        height: height
+    };
+};
+
+/**
+ * Includes one extra pixel around the panel for antialiasing.
+ * CanvasRegion clips these bounds to the borrowed output.
+ *
+ * @param {{x: number, y: number, width: number, height: number}} panel Logical panel.
+ * @param {number} scale Output pixels per logical pixel.
+ *
+ * @returns {{x: number, y: number, width: number, height: number}}
+ * @private
+ */
+runeos.ui.HoldIndicator.prototype.m_getBounds = function(panel, scale) {
+    var x = Math.floor(panel.x * scale) - 1;
+    var y = Math.floor(panel.y * scale) - 1;
     return {
         x: x,
         y: y,
-        width: right - x,
-        height: bottom - y
+        width: Math.ceil((panel.x + panel.width) * scale) + 1 - x,
+        height: Math.ceil((panel.y + panel.height) * scale) + 1 - y
     };
 };
 
@@ -198,64 +222,68 @@ runeos.ui.HoldIndicator.prototype.m_prepareContext = function(context, scale) {
     context.shadowOffsetY = 0;
     context.shadowOffsetX = 0;
     context.setLineDash([]);
-    context.lineWidth = this.m_config.strokeWidthPx;
-    context.lineCap = "butt";
+    context.lineWidth = 1;
 };
 
 /**
- * Draws the translucent circular backdrop.
+ * Draws the shared panel surface and the hold instruction.
  *
  * @param {CanvasRenderingContext2D} context Shared drawing context.
- * @param {number} x Logical center X.
- * @param {number} y Logical center Y.
+ * @param {{x: number, y: number, width: number, height: number}} panel Logical panel.
  *
  * @returns {undefined}
  * @private
  */
-runeos.ui.HoldIndicator.prototype.m_renderBackground = function(context, x, y) {
+runeos.ui.HoldIndicator.prototype.m_renderPanel = function(context, panel) {
+    var left = panel.x + 0.5;
+    var top = panel.y + 0.5;
+    var right = panel.x + panel.width - 0.5;
+    var bottom = panel.y + panel.height - 0.5;
+    var radius = Math.min(8, (right - left) / 2, (bottom - top) / 2);
+
     context.beginPath();
-    context.arc(x, y, this.m_config.sizePx / 2, 0, Math.PI * 2);
+    context.moveTo(left + radius, top);
+    context.arcTo(right, top, right, bottom, radius);
+    context.arcTo(right, bottom, left, bottom, radius);
+    context.arcTo(left, bottom, left, top, radius);
+    context.arcTo(left, top, right, top, radius);
+    context.closePath();
     context.fillStyle = this.m_config.backgroundColor;
     context.globalAlpha = this.m_config.backgroundOpacity;
     context.fill();
-};
-
-/**
- * Draws the faint full-circle reference track.
- *
- * @param {CanvasRenderingContext2D} context Shared drawing context.
- * @param {number} x Logical center X.
- * @param {number} y Logical center Y.
- * @param {number} radius Logical ring radius.
- *
- * @returns {undefined}
- * @private
- */
-runeos.ui.HoldIndicator.prototype.m_renderTrack = function(context, x, y, radius) {
-    context.beginPath();
-    context.arc(x, y, radius, 0, Math.PI * 2);
-    context.strokeStyle = this.m_config.color;
-    context.globalAlpha = this.m_config.trackOpacity;
-    context.stroke();
-};
-
-/**
- * Draws clockwise progress from the top of the ring.
- *
- * @param {CanvasRenderingContext2D} context Shared drawing context.
- * @param {number} x Logical center X.
- * @param {number} y Logical center Y.
- * @param {number} radius Logical ring radius.
- *
- * @returns {undefined}
- * @private
- */
-runeos.ui.HoldIndicator.prototype.m_renderProgress = function(context, x, y, radius) {
-    if (this.m_progress <= 0) return;
-    var start = -Math.PI / 2;
-    context.beginPath();
-    context.arc(x, y, radius, start, start + this.m_progress * Math.PI * 2);
     context.globalAlpha = 1;
-    context.lineCap = "round";
+    context.strokeStyle = this.m_config.borderColor;
     context.stroke();
+
+    if (panel.height < 32 || panel.width < 40) return;
+    context.font = runeos.text.Typography.BODY;
+    context.fillStyle = this.m_config.textColor;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(this.m_config.label, panel.x + panel.width / 2,
+        panel.y + panel.height / 2 - 4, panel.width - 24);
+};
+
+/**
+ * Draws the remaining track and fills it according to actual hold progress.
+ *
+ * @param {CanvasRenderingContext2D} context Shared drawing context.
+ * @param {{x: number, y: number, width: number, height: number}} panel Logical panel.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.HoldIndicator.prototype.m_renderProgress = function(context, panel) {
+    var inset = Math.min(16, panel.width / 4);
+    var width = panel.width - 2 * inset;
+    var height = this.m_config.strokeWidthPx;
+    var x = panel.x + inset;
+    var y = panel.y + (panel.height < 32 ? (panel.height - height) / 2 : panel.height - 12 - height);
+
+    context.fillStyle = this.m_config.textColor;
+    context.globalAlpha = this.m_config.trackOpacity;
+    context.fillRect(x, y, width, height);
+    context.globalAlpha = 1;
+    context.fillStyle = this.m_config.color;
+    context.fillRect(x, y, width * this.m_progress, height);
 };

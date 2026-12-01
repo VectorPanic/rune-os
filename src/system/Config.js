@@ -420,12 +420,15 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
     exitIndicator: {
         enabled: true,
         delayMs: 200,
-        sizePx: 44,
+        sizePx: 56,
         strokeWidthPx: 3,
         marginPx: 28,
-        color: "#ffffff",
-        backgroundColor: "#000000",
-        backgroundOpacity: 0.65,
+        label: "Hold to exit",
+        color: "#ff7078",
+        textColor: "#ffffff",
+        borderColor: runeos.system.Config.PANEL_BORDER,
+        backgroundColor: runeos.system.Config.PANEL_BACKGROUND,
+        backgroundOpacity: 0.94,
         trackOpacity: 0.2
     },
     loading: {
