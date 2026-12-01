@@ -167,12 +167,20 @@ runeos.ui.tilemap.TileLabels = function(options) {
     this.m_detailElapsed = 0;
 
     /**
-     * Focus state observed by the title scroll lifecycle.
+     * Most recently observed focus state.
      *
      * @type {boolean}
      * @private
      */
-    this.m_titleFocused = false;
+    this.m_focused = false;
+
+    /**
+     * Supporting fields that share the focus reveal.
+     *
+     * @type {!Array.<runeos.text.TextField>}
+     * @private
+     */
+    this.m_detailFields = [];
 
     /**
      * Optional badge label, visible independently of focus.
@@ -358,15 +366,7 @@ Object.defineProperty(runeos.ui.tilemap.TileLabels.prototype, "stageField", {
  */
 runeos.ui.tilemap.TileLabels.prototype.refresh = function() {
     if (this.m_disposed) return;
-    this.m_updateTextContrast();
-    this.m_metadataField.text = this.metadataText;
-    this.m_subtitleField.text = this.subtitle;
-    var padding = this.m_config.labelPaddingPx;
-    var width = Math.max(0, this.width - 2 * padding);
-    var bottom = this.height - this.m_config.metadataBottomPaddingPx;
-    this.m_updateBadges(padding);
-    this.m_updateDescription(padding, width, bottom);
-    this.m_updateLayout(padding, width, bottom);
+    this.m_refreshLabels(0);
 };
 
 /**
@@ -378,10 +378,11 @@ runeos.ui.tilemap.TileLabels.prototype.refresh = function() {
  */
 runeos.ui.tilemap.TileLabels.prototype.update = function(step) {
     if (this.m_disposed) return;
-    this.refresh();
-    this.m_updateTitleFocus();
-    this.m_updateDetails(step);
-    for (var i = 0; i < this.m_fields.length; i++) this.m_fields[i].update(step);
+    this.m_refreshLabels(step);
+    for (var i = 0; i < this.m_fields.length; i++) {
+        var field = this.m_fields[i];
+        if (field.visible && field.alpha > 0) field.update(step);
+    }
 };
 
 /**
@@ -427,7 +428,6 @@ runeos.ui.tilemap.TileLabels.prototype.dispose = function() {
  */
 runeos.ui.tilemap.TileLabels.prototype.m_construct = function() {
     this.m_constructFields();
-    this.m_updateDetails(0);
     this.refresh();
 };
 
@@ -444,8 +444,8 @@ runeos.ui.tilemap.TileLabels.prototype.m_constructFields = function() {
     this.m_descriptionField = this.m_createField("reason");
     this.m_badgeField = this.m_createField("stage");
     this.m_modeFields = [this.m_createField("stage"), this.m_createField("stage")];
-    this.m_fields = [this.m_titleField, this.m_metadataField, this.m_subtitleField,
-        this.m_descriptionField, this.m_badgeField].concat(this.m_modeFields);
+    this.m_detailFields = [this.m_metadataField, this.m_subtitleField, this.m_descriptionField].concat(this.m_modeFields);
+    this.m_fields = [this.m_titleField, this.m_badgeField].concat(this.m_detailFields);
 };
 
 /**
@@ -559,47 +559,70 @@ runeos.ui.tilemap.TileLabels.prototype.m_layoutTitle = function(padding, width, 
 };
 
 /**
- * Restarts the title reading pause whenever this Tile gains focus.
+ * Updates text and positions before reconciling focus and detail opacity.
+ *
+ * @param {number} step Elapsed time in milliseconds, or zero when rendering.
  *
  * @returns {undefined}
  * @private
  */
-runeos.ui.tilemap.TileLabels.prototype.m_updateTitleFocus = function() {
-    if (this.selected && !this.m_titleFocused) this.m_titleField.restartScroll();
-    this.m_titleFocused = this.selected;
+runeos.ui.tilemap.TileLabels.prototype.m_refreshLabels = function(step) {
+    this.m_updateTextContrast();
+    this.m_metadataField.text = this.metadataText;
+    this.m_subtitleField.text = this.subtitle;
+    var padding = this.m_config.labelPaddingPx;
+    var width = Math.max(0, this.width - 2 * padding);
+    var bottom = this.height - this.m_config.metadataBottomPaddingPx;
+    this.m_updateBadges(padding);
+    this.m_updateDescription(padding, width, bottom);
+    this.m_updateLayout(padding, width, bottom);
+    this.m_updateFocus(step);
+    this.m_updateDetailOpacity();
 };
 
 /**
- * Reveals supporting labels after focus settles and resets them on departure.
- * Layout remains stable while the labels are transparent.
+ * Starts a fresh reading pause on focus changes and times uninterrupted focus.
  *
- * @param {number} step Current time step in milliseconds.
+ * @param {number} step Elapsed time in milliseconds.
  *
  * @returns {undefined}
  * @private
  */
-runeos.ui.tilemap.TileLabels.prototype.m_updateDetails = function(step) {
-    this.m_detailElapsed = this.selected ? this.m_detailElapsed + Math.max(0, step) : 0;
-    var elapsed = this.m_detailElapsed - this.m_textConfig.detailDelayMs;
-    var duration = this.m_textConfig.detailFadeInMs;
-    var opacity = this.m_getDetailOpacity(elapsed, duration);
-    var developerOpacity = this.m_getDetailOpacity(elapsed, duration * 3);
-    this.m_subtitleField.alpha = this.m_subtitleField["style"].alpha * developerOpacity;
-    this.m_metadataField.alpha = this.m_metadataField["style"].alpha * opacity;
-    this.m_descriptionField.alpha = this.m_descriptionField["style"].alpha * opacity;
+runeos.ui.tilemap.TileLabels.prototype.m_updateFocus = function(step) {
+    if (this.selected !== this.m_focused) {
+        this.m_focused = this.selected;
+        this.m_detailElapsed = 0;
+        this.m_titleField.restartScroll();
+        this.m_subtitleField.restartScroll();
+        this.m_descriptionField.restartScroll();
+    } else if (this.m_focused && typeof step === "number" && isFinite(step) && step > 0) {
+        this.m_detailElapsed += step;
+    }
 };
 
 /**
- * Calculates a label fade after the shared focus delay.
+ * Applies one reveal to supporting labels while leaving the title immediate.
  *
- * @param {number} elapsed Time since the focus delay elapsed.
- * @param {number} duration Fade duration in milliseconds.
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.tilemap.TileLabels.prototype.m_updateDetailOpacity = function() {
+    var opacity = this.m_getDetailOpacity();
+    this.m_detailFields.forEach(function(field) {
+        field.alpha = field["style"].alpha * opacity;
+    });
+};
+
+/**
+ * Returns the detail fade after the selected tile's reading pause.
  *
  * @returns {number} Opacity from zero to one.
  * @private
  */
-runeos.ui.tilemap.TileLabels.prototype.m_getDetailOpacity = function(elapsed, duration) {
-    if (!this.selected || elapsed < 0) return 0;
+runeos.ui.tilemap.TileLabels.prototype.m_getDetailOpacity = function() {
+    var elapsed = this.m_detailElapsed - this.m_textConfig.detailDelayMs;
+    if (!this.m_focused || elapsed < 0) return 0;
+    var duration = this.m_textConfig.detailFadeInMs;
     return duration > 0 ? Math.min(1, elapsed / duration) : 1;
 };
 
