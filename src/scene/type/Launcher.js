@@ -1020,8 +1020,7 @@ runeos.scene.Launcher.prototype.m_updateSyncMessage = function() {
     var sync = runeos.instance && runeos.instance.librarySync;
     var status = this.m_libraryStatus.manual(sync, runeos.system.Config.getGroup("notifications"));
     this.m_manualSync = status.pending;
-    var empty = this.m_catalogReady && this.catalog && this.m_tilemaps["navigableCount"] === 0;
-    if (!status.message || (!status.pending && empty)) {
+    if (!status.message || (!status.pending && this.m_isLibraryEmpty())) {
         if (this.m_notification) this.m_notification.hide();
         return;
     }
@@ -1225,6 +1224,16 @@ runeos.scene.Launcher.prototype.m_constructEmptyNotification = function() {
 };
 
 /**
+ * Checks whether a loaded catalog has no selectable games.
+ *
+ * @returns {boolean} Whether the library is empty.
+ * @private
+ */
+runeos.scene.Launcher.prototype.m_isLibraryEmpty = function() {
+    return this.m_catalogReady && this.catalog !== null && this.m_tilemaps["navigableCount"] === 0;
+};
+
+/**
  * Keeps actionable guidance visible until the catalog contains selectable games.
  * Pending or failed loads retain their own loading/error presentation.
  *
@@ -1232,12 +1241,9 @@ runeos.scene.Launcher.prototype.m_constructEmptyNotification = function() {
  * @private
  */
 runeos.scene.Launcher.prototype.m_updateEmptyLibraryMessage = function() {
-    if (this.m_manualSync) {
-        if (this.m_emptyNotification) this.m_emptyNotification.hide();
-        return;
-    }
-    if (!this.m_catalogReady || !this.catalog) return;
-    if (this.m_tilemaps["navigableCount"] > 0) {
+    var empty = this.m_isLibraryEmpty();
+    this.m_background.showGrid = empty;
+    if (!empty || this.m_manualSync) {
         if (this.m_emptyNotification) this.m_emptyNotification.hide();
         return;
     }

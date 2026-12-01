@@ -13,7 +13,7 @@
  * @class
  * @classdesc
  *
- * Paints two slowly drifting light fields directly into the destination canvas.
+ * Paints drifting light fields and an optional grid directly into the destination canvas.
  * Owns no pixel buffer, DOM, input or frame loop. The composing scene controls
  * whether time advances; colors remain independent of selected games.
  */
@@ -25,6 +25,17 @@ runeos.ui.LauncherBackground = function(options) {
     //--------------------------------------------------------------------------
 
     options = options || {};
+
+    //--------------------------------------------------------------------------
+    // Public properties
+    //--------------------------------------------------------------------------
+
+    /**
+     * Whether the empty library grid is visible.
+     *
+     * @type {boolean}
+     */
+    this.showGrid = false;
 
     //--------------------------------------------------------------------------
     // Private properties
@@ -75,6 +86,18 @@ runeos.ui.LauncherBackground = function(options) {
 
 runeos.ui.LauncherBackground.prototype = Object.create(runeos.display.DisplayGroup.prototype);
 runeos.ui.LauncherBackground.prototype.constructor = runeos.ui.LauncherBackground;
+
+//------------------------------------------------------------------------------
+// Private static properties
+//------------------------------------------------------------------------------
+
+/**
+ * Empty library grid cell size in logical pixels.
+ *
+ * @const {number}
+ * @private
+ */
+runeos.ui.LauncherBackground.GRID_SIZE = 32;
 
 //------------------------------------------------------------------------------
 // Public prototype methods (API)
@@ -134,8 +157,11 @@ runeos.ui.LauncherBackground.prototype.renderTo = function(canvas, offsetX, offs
     try {
         context.translate(this.x + (offsetX || 0), this.y + (offsetY || 0));
         context.globalCompositeOperation = "source-over";
-        context.globalAlpha *= this.alpha * this.m_config.fieldOpacity;
+        var alpha = context.globalAlpha * this.alpha;
+        context.globalAlpha = alpha * this.m_config.fieldOpacity;
         this.m_renderFields(context);
+        context.globalAlpha = alpha;
+        if (this.showGrid) this.m_renderGrid(context);
     } finally {
         context.restore();
     }
@@ -190,6 +216,36 @@ runeos.ui.LauncherBackground.prototype.m_renderFields = function(context) {
     var secondY = this.height * (0.17 + Math.sin(phase + 1.2) * travel * 0.5);
     this.m_renderField(context, firstX, firstY, radius, this.m_config.color);
     this.m_renderField(context, secondX, secondY, radius * 0.85, this.m_config.secondaryColor);
+};
+
+/**
+ * Draws the square grid fading out from the warm side of the viewport.
+ *
+ * @param {CanvasRenderingContext2D} context Destination context.
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.LauncherBackground.prototype.m_renderGrid = function(context) {
+    var size = runeos.ui.LauncherBackground.GRID_SIZE;
+    var left = this.width * 0.16;
+    var top = this.height * 0.12;
+    var radius = Math.max(this.width, this.height) * 0.68;
+    var gradient = context.createRadialGradient(left, top, 0, left, top, radius);
+    gradient.addColorStop(0, "rgba(180, 193, 211, 0.13)");
+    gradient.addColorStop(1, "rgba(180, 193, 211, 0)");
+
+    context.beginPath();
+    for (var x = size + 0.5; x < this.width; x += size) {
+        context.moveTo(x, 0);
+        context.lineTo(x, this.height);
+    }
+    for (var y = size + 0.5; y < this.height; y += size) {
+        context.moveTo(0, y);
+        context.lineTo(this.width, y);
+    }
+    context.lineWidth = 1;
+    context.strokeStyle = gradient;
+    context.stroke();
 };
 
 /**
