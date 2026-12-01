@@ -68,7 +68,7 @@ runeos.launcher.SelectorInput.prototype.reset = function() {
  * @param {runeos.input.Keyboard} keyboard Sampled keyboard.
  * @param {?runeos.input.Gamepads} gamepads Optional sampled controllers.
  *
- * @returns {?string} categories, refresh, launch, a direction, or null.
+ * @returns {?string} Selector action or direction, if one was requested.
  */
 runeos.launcher.SelectorInput.prototype.read = function(step, keyboard, gamepads) {
     var action = this.m_readAction(step, keyboard, gamepads);
@@ -145,7 +145,20 @@ runeos.launcher.SelectorInput.prototype.m_readAction = function(step, keyboard, 
     if (this.m_isPickerRequested(keyboard, gamepads)) return "categories";
     if (this.m_isRefreshRequested(step, keyboard, gamepads)) return "refresh";
     if (this.m_isLaunchRequested(keyboard, gamepads)) return "launch";
+    return this.m_readCategory(gamepads);
+};
 
+/**
+ * Reads shoulder buttons as one category jump per press.
+ *
+ * @param {?runeos.input.Gamepads} gamepads Optional controllers.
+ * @returns {?string} Category shortcut, if one was pressed.
+ * @private
+ */
+runeos.launcher.SelectorInput.prototype.m_readCategory = function(gamepads) {
+    if (!gamepads) return null;
+    if (gamepads.justPressed(runeos.input.Gamepad.L1)) return "category-left";
+    if (gamepads.justPressed(runeos.input.Gamepad.R1)) return "category-right";
     return null;
 };
 

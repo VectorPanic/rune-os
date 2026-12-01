@@ -163,6 +163,22 @@ runeos.input.Gamepad.B = 1;
 runeos.input.Gamepad.Y = 3;
 
 /**
+ * Left shoulder button (L1 / LB) in the standard browser mapping.
+ *
+ * @type {number}
+ * @const
+ */
+runeos.input.Gamepad.L1 = 4;
+
+/**
+ * Right shoulder button (R1 / RB) in the standard browser mapping.
+ *
+ * @type {number}
+ * @const
+ */
+runeos.input.Gamepad.R1 = 5;
+
+/**
  * Select / Back / View button index in the standard browser mapping.
  *
  * @type {number}

@@ -524,7 +524,20 @@ runeos.ui.tilemap.Tilemaps.prototype.navigate = function(direction) {
         this.refresh(true, "navigation");
         return true;
     }
-    if (direction !== "LEFT" && direction !== "RIGHT") return false;
+    return this.navigateCategory(direction);
+};
+
+/**
+ * Jumps directly to the nearest nonempty category in the given direction.
+ *
+ * @param {string} direction LEFT or RIGHT.
+ * @returns {boolean} Whether the active category changed.
+ */
+runeos.ui.tilemap.Tilemaps.prototype.navigateCategory = function(direction) {
+    if (this.m_disposed || (direction !== "LEFT" && direction !== "RIGHT")) return false;
+    var map = this["selected"];
+    if (!map) return false;
+
     var sign = direction === "RIGHT" ? 1 : -1;
     var index = this.m_index + sign;
     while (index >= 0 && index < this.m_maps.length && this.m_maps[index]["length"] === 0) index += sign;

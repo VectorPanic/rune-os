@@ -675,6 +675,8 @@ runeos.scene.Launcher.prototype.m_handleInput = function(step) {
     if (command === "categories") this.m_categoryPicker.show(this.m_tilemaps["tilemaps"], this.m_tilemaps["selected"]);
     else if (command === "refresh") this.m_refreshLibrary(true);
     else if (command === "launch") this.launchSelected();
+    else if (command === "category-left") this.m_tilemaps.navigateCategory("LEFT");
+    else if (command === "category-right") this.m_tilemaps.navigateCategory("RIGHT");
     else if (command) this.m_tilemaps.navigate(command);
 };
 
