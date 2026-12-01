@@ -524,18 +524,38 @@ runeos.ui.tilemap.TileLabels.prototype.m_updateLayout = function(padding, width,
     this.m_metadataField.x = padding;
     this.m_metadataField.y = bottom - this.m_metadataField.height - footer;
     this.m_metadataField.width = width;
-    this.m_titleField.visible = this.selected;
-    this.m_titleField.text = this.title;
-    this.m_titleField.x = padding;
-    this.m_titleField.y = this.m_metadataField.text.length > 0 ?
-        this.m_metadataField.y - this.m_config.labelGapPx - this.m_titleField.height :
-        this.height - this.m_config.titleBottomPaddingPx - this.m_titleField.height - footer;
-    this.m_titleField.width = width;
+    this.m_layoutTitle(padding, width, footer);
     this.m_subtitleField.visible = this.selected && this.m_subtitleField.text.length > 0;
     this.m_subtitleField.color = this.m_titleField.color;
     this.m_subtitleField.x = padding;
     this.m_subtitleField.y = this.m_titleField.y - this.m_config.labelGapPx - this.m_subtitleField.height;
     this.m_subtitleField.width = width;
+};
+
+/**
+ * Shows a static title on the placeholder and fades it as artwork appears.
+ * Focus keeps the title visible and enables scrolling for long names.
+ *
+ * @param {number} padding Shared label margin.
+ * @param {number} width Available text width.
+ * @param {number} footer Space reserved for supporting text.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.tilemap.TileLabels.prototype.m_layoutTitle = function(padding, width, footer) {
+    var field = this.m_titleField;
+    var style = field["style"];
+    var opacity = this.selected ? 1 : 1 - this.imageOpacity;
+    field.text = this.title;
+    field.visible = Boolean(field.text) && opacity > 0;
+    field.alpha = style.alpha * opacity;
+    field.scrollSpeed = this.selected ? style.scrollSpeed : 0;
+    field.x = padding;
+    field.y = this.m_metadataField.visible ?
+        this.m_metadataField.y - this.m_config.labelGapPx - field.height :
+        this.height - this.m_config.titleBottomPaddingPx - field.height - footer;
+    field.width = width;
 };
 
 /**
