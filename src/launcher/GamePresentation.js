@@ -31,11 +31,12 @@ runeos.launcher.GamePresentation = function() {
  */
 runeos.launcher.GamePresentation.create = function(game, description) {
     var modes = runeos.launcher.GamePresentation.m_getModeLabels(game.modes);
+    var stageLabel = runeos.launcher.GamePresentation.m_getStageLabel(game);
     return {
         title: typeof game.name === "string" ? game.name : "",
         subtitle: typeof game.developer === "string" ? game.developer.trim() : "",
-        metadataText: runeos.launcher.GamePresentation.m_getMetadata(game),
-        badgeText: runeos.launcher.GamePresentation.m_getStageLabel(game),
+        metadataText: runeos.launcher.GamePresentation.m_getMetadata(game, Boolean(stageLabel)),
+        badgeText: stageLabel,
         modeLabels: modes,
         description: runeos.launcher.GamePresentation.m_getDescription(description || "", modes)
     };
@@ -67,26 +68,28 @@ runeos.launcher.GamePresentation.getLaunchIssue = function(code, messages) {
 //------------------------------------------------------------------------------
 
 /**
- * Formats an explicitly declared development stage for the game badge.
+ * Formats the development badge for prerelease games.
  *
  * @param {runeos.catalog.GameRegistry.Definition} game Game metadata.
- * @returns {string} Development stage label, if declared.
+ * @returns {string} Alpha or Beta label, if applicable.
  * @private
  */
 runeos.launcher.GamePresentation.m_getStageLabel = function(game) {
-    var stage = game.stage;
-    return stage ? stage.charAt(0).toUpperCase() + stage.slice(1) : "";
+    if (game.stage === "alpha") return "Alpha";
+    if (game.stage === "beta") return "Beta";
+    return "";
 };
 
 /**
- * Formats the version, release year and player count, omitting absent values.
+ * Formats the release year, player count and optional prerelease version.
  *
  * @param {runeos.catalog.GameRegistry.Definition} game Game metadata.
+ * @param {boolean} showVersion Whether to display the version number.
  *
  * @returns {string} English metadata line.
  * @private
  */
-runeos.launcher.GamePresentation.m_getMetadata = function(game) {
+runeos.launcher.GamePresentation.m_getMetadata = function(game, showVersion) {
     var year = runeos.launcher.GamePresentation.m_isPositiveInteger(game.year) ? String(game.year) : "";
     var players = game.players;
     var count = "";
@@ -96,7 +99,7 @@ runeos.launcher.GamePresentation.m_getMetadata = function(game) {
         count += players.max === 1 ? " player" : " players";
     }
     var details = year && count ? year + " (" + count + ")" : year || count;
-    return [game.version ? "Version " + game.version : "", details].filter(Boolean).join(" · ");
+    return [showVersion && game.version ? "Version " + game.version : "", details].filter(Boolean).join(" · ");
 };
 
 /**
