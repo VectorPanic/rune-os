@@ -80,6 +80,7 @@ google-closure-compiler \
 --js "./../../src/ui/ScreenDimmer.js" \
 --js "./../../src/ui/ScreenFade.js" \
 --js "./../../src/ui/LauncherBackground.js" \
+--js "./../../src/ui/PanelShape.js" \
 --js "./../../src/ui/HoldIndicator.js" \
 --js "./../../src/ui/notification/Notification.js" \
 --js "./../../src/catalog/GameRegistry.js" \

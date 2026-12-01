@@ -403,24 +403,38 @@ runeos.ui.Notification.prototype.m_construct = function() {
  * @private
  */
 runeos.ui.Notification.prototype.m_drawPanel = function(context, x, y) {
-    if (this.width <= 0 || this.height <= 0) return;
+    if (this.width <= 1 || this.height <= 1) return;
 
+    runeos.ui.PanelShape.trace(context, x + 0.5, y + 0.5, this.width - 1, this.height - 1);
     context.fillStyle = this.backgroundColor;
-    context.fillRect(x, y, this.width, this.height);
-
-    if (this.width > 1 && this.height > 1) {
-        context.lineWidth = 1;
-        context.strokeStyle = this.m_config.borderColor;
-        context.strokeRect(x + 0.5, y + 0.5, this.width - 1, this.height - 1);
-    }
-
-    var accent = this.m_getAccent();
-    var stripeWidth = Math.min(3, this.m_config.paddingPx, this.width);
-    if (accent && stripeWidth > 0) {
-        context.fillStyle = accent;
-        context.fillRect(x, y, stripeWidth, this.height);
-    }
+    context.fill();
+    context.lineWidth = 1;
+    context.strokeStyle = this.m_config.borderColor;
+    context.stroke();
+    this.m_drawAccent(context, x, y);
     if (this.m_status === "progress") this.m_drawActivity(context, x, y);
+};
+
+/**
+ * Draws the status accent inside the rounded edge.
+ *
+ * @param {CanvasRenderingContext2D} context Destination context.
+ * @param {number} x Horizontal panel origin.
+ * @param {number} y Vertical panel origin.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.Notification.prototype.m_drawAccent = function(context, x, y) {
+    var accent = this.m_getAccent();
+    var inset = runeos.ui.PanelShape.RADIUS;
+    var width = Math.min(3, this.m_config.paddingPx - 2, this.width - 4);
+    var height = this.height - 2 * inset;
+    if (!accent || width <= 0 || height <= 0) return;
+
+    runeos.ui.PanelShape.trace(context, x + 2, y + inset, width, height);
+    context.fillStyle = accent;
+    context.fill();
 };
 
 /**

@@ -235,19 +235,7 @@ runeos.ui.HoldIndicator.prototype.m_prepareContext = function(context, scale) {
  * @private
  */
 runeos.ui.HoldIndicator.prototype.m_renderPanel = function(context, panel) {
-    var left = panel.x + 0.5;
-    var top = panel.y + 0.5;
-    var right = panel.x + panel.width - 0.5;
-    var bottom = panel.y + panel.height - 0.5;
-    var radius = Math.min(8, (right - left) / 2, (bottom - top) / 2);
-
-    context.beginPath();
-    context.moveTo(left + radius, top);
-    context.arcTo(right, top, right, bottom, radius);
-    context.arcTo(right, bottom, left, bottom, radius);
-    context.arcTo(left, bottom, left, top, radius);
-    context.arcTo(left, top, right, top, radius);
-    context.closePath();
+    runeos.ui.PanelShape.trace(context, panel.x + 0.5, panel.y + 0.5, panel.width - 1, panel.height - 1);
     context.fillStyle = this.m_config.backgroundColor;
     context.globalAlpha = this.m_config.backgroundOpacity;
     context.fill();
