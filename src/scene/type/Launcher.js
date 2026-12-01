@@ -616,6 +616,7 @@ runeos.scene.Launcher.prototype.update = function(step) {
         this.m_selectorInput.reset();
         return;
     }
+    this.m_categoryPicker.update(step);
     this.m_updateSyncMessage();
     this.m_updateCategoryHeader();
     runeos.scene.Scene.prototype.update.call(this, step);

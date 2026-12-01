@@ -45,6 +45,14 @@ runeos.ui.CategoryPicker = function(width, height, style) {
     /** @type {number} @private */
     this.m_first = 0;
 
+    /**
+     * Elapsed time in the opening transition.
+     *
+     * @type {number}
+     * @private
+     */
+    this.m_openElapsed = 0;
+
     this.visible = false;
 };
 
@@ -64,6 +72,12 @@ runeos.ui.CategoryPicker.ROWS = 8;
 
 /** @constant {number} @private */
 runeos.ui.CategoryPicker.ROW_HEIGHT = 36;
+
+/** @constant {number} @private */
+runeos.ui.CategoryPicker.OPEN_DURATION_MS = 150;
+
+/** @constant {number} @private */
+runeos.ui.CategoryPicker.OPEN_OFFSET_PX = 6;
 
 //------------------------------------------------------------------------------
 // Public prototype methods (API)
@@ -86,6 +100,7 @@ runeos.ui.CategoryPicker.prototype.show = function(maps, active) {
     this.m_index = Math.max(0, this.m_maps.indexOf(active));
     this.m_first = Math.max(0, this.m_index - runeos.ui.CategoryPicker.ROWS + 1);
     this.visible = true;
+    this.m_open();
 };
 
 /**
@@ -124,6 +139,21 @@ runeos.ui.CategoryPicker.prototype.move = function(direction) {
 //------------------------------------------------------------------------------
 
 /**
+ * Advances the panel entrance without delaying navigation.
+ *
+ * @param {number} step Elapsed time in milliseconds.
+ * @returns {undefined}
+ * @override
+ * @ignore
+ */
+runeos.ui.CategoryPicker.prototype.update = function(step) {
+    if (!this.visible || this.alpha >= 1 || !isFinite(step) || step <= 0) return;
+    var duration = runeos.ui.CategoryPicker.OPEN_DURATION_MS;
+    this.m_openElapsed = Math.min(duration, this.m_openElapsed + step);
+    this.alpha = runeos.tween.Quad.easeOut(this.m_openElapsed, 0, 1, duration);
+};
+
+/**
  * Draws the category panel above the launcher.
  *
  * @returns {undefined}
@@ -143,6 +173,7 @@ runeos.ui.CategoryPicker.prototype.render = function() {
     try {
         context.fillStyle = "rgba(0,0,0,0.65)";
         context.fillRect(0, 0, this.width, this.height);
+        top += runeos.ui.CategoryPicker.OPEN_OFFSET_PX * (1 - this.alpha);
         runeos.ui.PanelShape.draw(context, left, top, width, height,
             this.m_style.headerBackgroundColor, this.m_style.headerDividerColor);
         this.m_drawContent(context, left, top, width, rows);
@@ -154,6 +185,19 @@ runeos.ui.CategoryPicker.prototype.render = function() {
 //------------------------------------------------------------------------------
 // Private prototype methods
 //------------------------------------------------------------------------------
+
+/**
+ * Resets the opening transition and respects the system motion preference.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.CategoryPicker.prototype.m_open = function() {
+    var reduced = typeof window !== "undefined" && typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.m_openElapsed = 0;
+    this.alpha = reduced ? 1 : 0;
+};
 
 /**
  * Draws the heading, visible rows and navigation guidance.
