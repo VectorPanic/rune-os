@@ -3,7 +3,7 @@
 //------------------------------------------------------------------------------
 
 /**
- * Provides the shared outline for Rune OS system panels.
+ * Draws the shared surface and outline of Rune OS system panels.
  *
  * @namespace runeos.ui.PanelShape
  */
@@ -46,4 +46,33 @@ runeos.ui.PanelShape.trace = function(context, x, y, width, height) {
     context.arcTo(x, bottom, x, y, radius);
     context.arcTo(x, y, right, y, radius);
     context.closePath();
+};
+
+/**
+ * Draws a rounded surface with a one-pixel outline inside its bounds.
+ *
+ * @param {CanvasRenderingContext2D} context Destination drawing context.
+ * @param {number} x Left edge.
+ * @param {number} y Top edge.
+ * @param {number} width Panel width.
+ * @param {number} height Panel height.
+ * @param {string} backgroundColor Surface color.
+ * @param {string} borderColor Outline color.
+ * @param {number} [opacity=1] Surface opacity relative to the caller's opacity.
+ *
+ * @returns {undefined}
+ */
+runeos.ui.PanelShape.draw = function(context, x, y, width, height, backgroundColor, borderColor, opacity) {
+    if (width <= 1 || height <= 1) return;
+    var alpha = context.globalAlpha;
+    context.save();
+    runeos.ui.PanelShape.trace(context, x + 0.5, y + 0.5, width - 1, height - 1);
+    context.fillStyle = backgroundColor;
+    context.globalAlpha = alpha * (opacity === undefined ? 1 : opacity);
+    context.fill();
+    context.globalAlpha = alpha;
+    context.lineWidth = 1;
+    context.strokeStyle = borderColor;
+    context.stroke();
+    context.restore();
 };

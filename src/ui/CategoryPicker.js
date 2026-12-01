@@ -143,11 +143,8 @@ runeos.ui.CategoryPicker.prototype.render = function() {
     try {
         context.fillStyle = "rgba(0,0,0,0.65)";
         context.fillRect(0, 0, this.width, this.height);
-        runeos.ui.PanelShape.trace(context, left + 0.5, top + 0.5, width - 1, height - 1);
-        context.fillStyle = this.m_style.headerBackgroundColor;
-        context.fill();
-        context.strokeStyle = this.m_style.headerDividerColor;
-        context.stroke();
+        runeos.ui.PanelShape.draw(context, left, top, width, height,
+            this.m_style.headerBackgroundColor, this.m_style.headerDividerColor);
         this.m_drawContent(context, left, top, width, rows);
     } finally {
         context.restore();
@@ -171,23 +168,24 @@ runeos.ui.CategoryPicker.prototype.render = function() {
  */
 runeos.ui.CategoryPicker.prototype.m_drawContent = function(context, left, top, width, rows) {
     var rowHeight = runeos.ui.CategoryPicker.ROW_HEIGHT;
+    var padding = runeos.system.Config.SYSTEM_PANEL_PADDING;
     context.textBaseline = "middle";
     context.textAlign = "left";
     context.font = runeos.text.Typography.TITLE;
     context.fillStyle = "#ffffff";
-    context.fillText("Categories", left + 20, top + 32, width - 40);
+    context.fillText("Categories", left + padding, top + 32, width - 2 * padding);
 
     context.font = runeos.text.Typography.BODY;
     for (var i = 0; i < rows && this.m_first + i < this.m_maps.length; i++) {
-        this.m_drawRow(context, this.m_first + i, left + 16, top + 60 + i * rowHeight, width - 32);
+        this.m_drawRow(context, this.m_first + i, left + padding, top + 60 + i * rowHeight, width - 2 * padding);
     }
 
     var bottom = top + 84 + rows * rowHeight;
     context.font = runeos.text.Typography.DETAIL;
     context.fillStyle = this.m_style.headerMutedColor;
-    context.fillText("↑ ↓ Browse   ← → Page   Enter Choose   Esc Close", left + 20, bottom, width - 125);
+    context.fillText("↑ ↓ Browse   ← → Page   Enter Choose   Esc Close", left + padding, bottom, width - 125);
     context.textAlign = "right";
-    context.fillText((this.m_index + 1) + " of " + this.m_maps.length, left + width - 20, bottom);
+    context.fillText((this.m_index + 1) + " of " + this.m_maps.length, left + width - padding, bottom);
 };
 
 /**

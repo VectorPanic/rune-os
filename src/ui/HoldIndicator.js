@@ -128,7 +128,8 @@ runeos.ui.HoldIndicator.prototype.render = function(canvas) {
     context.save();
     try {
         this.m_prepareContext(context, scale);
-        this.m_renderPanel(context, panel);
+        runeos.ui.PanelShape.draw(context, panel.x, panel.y, panel.width, panel.height,
+            this.m_config.backgroundColor, this.m_config.borderColor, this.m_config.backgroundOpacity);
         var hasLabel = this.m_renderLabel(context, panel, scale, trackHeight);
         this.m_renderProgress(context, panel, hasLabel, trackHeight);
     } finally {
@@ -236,25 +237,6 @@ runeos.ui.HoldIndicator.prototype.m_prepareContext = function(context, scale) {
 };
 
 /**
- * Draws the shared panel surface.
- *
- * @param {CanvasRenderingContext2D} context Shared drawing context.
- * @param {{x: number, y: number, width: number, height: number}} panel Logical panel.
- *
- * @returns {undefined}
- * @private
- */
-runeos.ui.HoldIndicator.prototype.m_renderPanel = function(context, panel) {
-    runeos.ui.PanelShape.trace(context, panel.x + 0.5, panel.y + 0.5, panel.width - 1, panel.height - 1);
-    context.fillStyle = this.m_config.backgroundColor;
-    context.globalAlpha = this.m_config.backgroundOpacity;
-    context.fill();
-    context.globalAlpha = 1;
-    context.strokeStyle = this.m_config.borderColor;
-    context.stroke();
-};
-
-/**
  * Draws the instruction only if it fits at a readable canvas resolution.
  *
  * @param {CanvasRenderingContext2D} context Shared drawing context.
@@ -294,7 +276,7 @@ runeos.ui.HoldIndicator.prototype.m_renderLabel = function(context, panel, scale
  * @private
  */
 runeos.ui.HoldIndicator.prototype.m_renderProgress = function(context, panel, hasLabel, height) {
-    var inset = Math.min(16, panel.width / 4);
+    var inset = Math.min(runeos.system.Config.SYSTEM_PANEL_PADDING, panel.width / 4);
     var width = panel.width - 2 * inset;
     var x = panel.x + inset;
     var y = panel.y + (hasLabel ? panel.height - 12 - height : (panel.height - height) / 2);

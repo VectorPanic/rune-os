@@ -193,6 +193,20 @@ runeos.system.Config.PANEL_BACKGROUND = "#151c28";
 runeos.system.Config.PANEL_BORDER = "#35465e";
 
 /**
+ * Outline color for system surfaces above the launcher or gameplay.
+ *
+ * @constant {string}
+ */
+runeos.system.Config.SYSTEM_PANEL_BORDER = "#52647e";
+
+/**
+ * Inner spacing of system panels in logical pixels.
+ *
+ * @constant {number}
+ */
+runeos.system.Config.SYSTEM_PANEL_PADDING = 16;
+
+/**
  * Default duration for revealing an OS screen.
  *
  * @constant {number}
@@ -239,7 +253,7 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
         screensaverDelayMs: 30000,
         backgroundColor: runeos.system.Config.SHELL_BACKGROUND,
         headerBackgroundColor: runeos.system.Config.PANEL_BACKGROUND,
-        headerDividerColor: runeos.system.Config.PANEL_BORDER,
+        headerDividerColor: runeos.system.Config.SYSTEM_PANEL_BORDER,
         headerMutedColor: "#b4c1d3",
         headerAccentColor: "#ff7078",
         menuBarHeightPx: 68,
@@ -426,7 +440,7 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
         label: "Hold to exit",
         color: "#ff7078",
         textColor: "#ffffff",
-        borderColor: runeos.system.Config.PANEL_BORDER,
+        borderColor: runeos.system.Config.SYSTEM_PANEL_BORDER,
         backgroundColor: runeos.system.Config.PANEL_BACKGROUND,
         backgroundOpacity: 0.94,
         trackOpacity: 0.2
@@ -478,14 +492,14 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
         syncError: "Couldn’t sync the library. Retrying automatically.",
         noAvailableGames: "No games available. Check the library settings.",
         backgroundColor: runeos.system.Config.PANEL_BACKGROUND,
-        borderColor: runeos.system.Config.PANEL_BORDER,
+        borderColor: runeos.system.Config.SYSTEM_PANEL_BORDER,
         progressColor: "#ff7078",
         successColor: "#91e3c3",
         errorColor: "#f1afb4",
         textColor: "#ffffff",
         backgroundOpacity: 0.94,
         maxWidthPx: 600,
-        paddingPx: 16,
+        paddingPx: runeos.system.Config.SYSTEM_PANEL_PADDING,
         marginPx: 24,
         fadeInMs: 150,
         holdMs: 4000,

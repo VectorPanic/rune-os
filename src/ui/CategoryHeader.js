@@ -455,13 +455,8 @@ runeos.ui.CategoryHeader.prototype.m_drawIndicator = function() {
     var top = Math.round(position.y) - 3;
     var width = position.width + 2 * inset;
 
-    context.save();
-    runeos.ui.PanelShape.trace(context, left + 0.5, top + 0.5, width - 1, position.height + 5);
-    context.fillStyle = this.m_style.headerBackgroundColor;
-    context.fill();
-    context.strokeStyle = this.m_style.headerDividerColor;
-    context.stroke();
-    context.restore();
+    runeos.ui.PanelShape.draw(context, left, top, width, position.height + 6,
+        this.m_style.headerBackgroundColor, this.m_style.headerDividerColor);
 };
 
 /**

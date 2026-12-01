@@ -405,12 +405,8 @@ runeos.ui.Notification.prototype.m_construct = function() {
 runeos.ui.Notification.prototype.m_drawPanel = function(context, x, y) {
     if (this.width <= 1 || this.height <= 1) return;
 
-    runeos.ui.PanelShape.trace(context, x + 0.5, y + 0.5, this.width - 1, this.height - 1);
-    context.fillStyle = this.backgroundColor;
-    context.fill();
-    context.lineWidth = 1;
-    context.strokeStyle = this.m_config.borderColor;
-    context.stroke();
+    runeos.ui.PanelShape.draw(context, x, y, this.width, this.height,
+        this.backgroundColor, this.m_config.borderColor);
     this.m_drawAccent(context, x, y);
     if (this.m_status === "progress") this.m_drawActivity(context, x, y);
 };
