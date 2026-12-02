@@ -44,11 +44,27 @@ runeos.application.ExitHold = function(config, indicatorConfig) {
     /**
      * Hold progress per controller slot.
      *
-     * @type {Array.<?{id: string, elapsed: number, notified: boolean}>}
+     * @type {Array.<?runeos.application.ExitHold.ControllerHold>}
      * @private
      */
     this.m_gamepadHolds = [];
 };
+
+//------------------------------------------------------------------------------
+// Private static types
+//------------------------------------------------------------------------------
+
+/**
+ * Progress for one controller slot, including whether its cue has played.
+ *
+ * @typedef {{
+ *     id: string,
+ *     elapsed: number,
+ *     notified: boolean
+ * }}
+ * @private
+ */
+runeos.application.ExitHold.ControllerHold;
 
 //------------------------------------------------------------------------------
 // Public prototype methods (API)
@@ -141,40 +157,54 @@ runeos.application.ExitHold.prototype.m_updateGamepadExit = function(step) {
     step = typeof step === "number" && isFinite(step) ? Math.max(0, step) : 0;
     this.m_gamepadHolds.length = states.length;
     for (var i = 0; i < states.length; i++) {
-        var state = states[i];
-        var buttons = state && state.buttons;
-        if (!state || state.connected === false || !buttons ||
-            !runeos.input.Gamepad.isButtonPressed(buttons[runeos.input.Gamepad.SELECT], this.m_config.buttonThreshold) ||
-            !runeos.input.Gamepad.isButtonPressed(buttons[runeos.input.Gamepad.START], this.m_config.buttonThreshold)) {
-            this.m_gamepadHolds[i] = null;
-            continue;
-        }
-        var hold = this.m_gamepadHolds[i];
-        if (!hold || hold.id !== state.id) {
-            // The first sample establishes the start, not an already elapsed hold.
-            hold = {
-                id: state.id,
-                elapsed: 0,
-                notified: false
-            };
-            this.m_gamepadHolds[i] = hold;
-        } else {
-            hold.elapsed += step;
-        }
-        if (hold.elapsed >= this.m_config.exitHoldMs) {
-            runeos.input.Haptics.play({index: i, id: hold.id}, "exit");
-            return true;
-        }
-        this.m_cueExitHold(hold, i);
+        if (this.m_updateControllerHold(states[i], i, step)) return true;
     }
 
     return false;
 };
 
 /**
+ * Updates an individual slot, resetting its progress when the shortcut breaks.
+ *
+ * @param {?Gamepad} state Controller snapshot.
+ * @param {number} index Controller slot.
+ * @param {number} step Elapsed frame time in milliseconds.
+ *
+ * @returns {boolean} Whether this controller completed the hold.
+ * @private
+ */
+runeos.application.ExitHold.prototype.m_updateControllerHold = function(state, index, step) {
+    var buttons = state && state.buttons;
+    if (!state || state.connected === false || !buttons ||
+        !runeos.input.Gamepad.isButtonPressed(buttons[runeos.input.Gamepad.SELECT], this.m_config.buttonThreshold) ||
+        !runeos.input.Gamepad.isButtonPressed(buttons[runeos.input.Gamepad.START], this.m_config.buttonThreshold)) {
+        this.m_gamepadHolds[index] = null;
+        return false;
+    }
+    var hold = this.m_gamepadHolds[index];
+    if (!hold || hold.id !== state.id) {
+        // The first sample establishes the start, not an already elapsed hold.
+        hold = {
+            id: state.id,
+            elapsed: 0,
+            notified: false
+        };
+        this.m_gamepadHolds[index] = hold;
+    } else {
+        hold.elapsed += step;
+    }
+    if (hold.elapsed >= this.m_config.exitHoldMs) {
+        runeos.input.Haptics.play({index: index, id: hold.id}, "exit");
+        return true;
+    }
+    this.m_cueExitHold(hold, index);
+    return false;
+};
+
+/**
  * Gives one light cue when a controller hold reaches the indicator delay.
  *
- * @param {{id: string, elapsed: number, notified: boolean}} hold Controller hold.
+ * @param {!runeos.application.ExitHold.ControllerHold} hold Controller hold.
  * @param {number} index Controller slot.
  * @returns {undefined}
  * @private
