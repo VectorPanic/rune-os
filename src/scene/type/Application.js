@@ -77,12 +77,12 @@ runeos.scene.Application = function(source, returnScene, options) {
     this.m_highscoreSync = null;
 
     /**
-     * Whether execution has failed or been disposed.
+     * Current phase of this execution scene.
      *
-     * @type {boolean}
-     * @protected
+     * @type {runeos.scene.Application.Phase}
+     * @private
      */
-    this.m_finished = false;
+    this.m_phase = runeos.scene.Application.Phase.IDLE;
 
     /**
      * Event subscriptions owned by this execution session.
@@ -180,14 +180,6 @@ runeos.scene.Application = function(source, returnScene, options) {
     this.m_historyGameId = options.gameId || null;
 
     /**
-     * Whether the SDK has finished starting the application.
-     *
-     * @type {boolean}
-     * @private
-     */
-    this.m_started = false;
-
-    /**
      * Controller awaiting confirmation of the first successful game frame.
      *
      * @type {?runeos.input.Haptics.Target}
@@ -210,14 +202,6 @@ runeos.scene.Application = function(source, returnScene, options) {
      * @private
      */
     this.m_resourceBase = null;
-
-    /**
-     * Pending source request.
-     *
-     * @type {?(XMLHttpRequest|Object)}
-     * @private
-     */
-    this.m_request = null;
 
     /**
      * File transport owning source-request cancellation and cleanup.
@@ -268,14 +252,6 @@ runeos.scene.Application = function(source, returnScene, options) {
     this.m_onStopped = [];
 
     /**
-     * Whether all session resources have been released.
-     *
-     * @type {boolean}
-     * @private
-     */
-    this.m_stopped = false;
-
-    /**
      * Hold progress per controller slot; never retains native Gamepad objects.
      *
      * @type {Array.<?{id: string, elapsed: number, notified: boolean}>}
@@ -318,6 +294,21 @@ runeos.scene.Application.prototype.constructor = runeos.scene.Application;
  */
 runeos.scene.Application.Options;
 
+/**
+ * Lifetime of one hosted application, from source loading through cleanup.
+ *
+ * @enum {string}
+ * @private
+ */
+runeos.scene.Application.Phase = {
+    IDLE: "idle",
+    LOADING: "loading",
+    STARTING: "starting",
+    RUNNING: "running",
+    STOPPING: "stopping",
+    STOPPED: "stopped"
+};
+
 //------------------------------------------------------------------------------
 // Public prototype getter and setter methods
 //------------------------------------------------------------------------------
@@ -338,7 +329,7 @@ Object.defineProperty(runeos.scene.Application.prototype, "loadingStage", {
      */
     get : function() {
         var indicator = this.m_returnScene && this.m_returnScene.launchIndicator;
-        return !this.m_finished && !this.m_app && indicator && indicator.visible ? this.m_returnScene["stage"] : null;
+        return this.m_phase === runeos.scene.Application.Phase.LOADING && indicator && indicator.visible ? this.m_returnScene["stage"] : null;
     }
 });
 
@@ -357,13 +348,13 @@ Object.defineProperty(runeos.scene.Application.prototype, "loadingStage", {
  */
 runeos.scene.Application.prototype.exit = function(onStopped) {
     if (typeof onStopped === "function") {
-        if (this.m_stopped) {
+        if (this.m_phase === runeos.scene.Application.Phase.STOPPED) {
             onStopped();
             return;
         }
         this.m_onStopped.push(onStopped);
     }
-    if (this.m_finished) return;
+    if (this.m_isFinished()) return;
     this.m_prepareExit();
     this.m_stopApplication();
 };
@@ -396,10 +387,11 @@ runeos.scene.Application.prototype.syncHighscores = function(id, highscores, cal
  * @ignore
  */
 runeos.scene.Application.prototype.init = function() {
-    if (this.m_finished) return;
+    if (this.m_phase !== runeos.scene.Application.Phase.IDLE) return;
+    this.m_phase = runeos.scene.Application.Phase.LOADING;
     if (this.m_exitOnIdle) this.m_idle.start();
     this.m_bindEvents();
-    if (!this.m_request && !this.m_app) this.m_fetchSourceCode();
+    this.m_fetchSourceCode();
 };
 
 /**
@@ -411,7 +403,7 @@ runeos.scene.Application.prototype.init = function() {
  * @ignore
  */
 runeos.scene.Application.prototype.update = function(step) {
-    if (this.m_finished) return;
+    if (this.m_isFinished()) return;
     if (this.m_exitIndicator) this.m_exitIndicator.restore();
     if (this.m_idleMessage) this.m_idleMessage.restore();
     if (this.m_exitHint) {
@@ -450,7 +442,7 @@ runeos.scene.Application.prototype.render = function(canvas) {
     if (((this.m_exitHint && this.m_exitHint.visible) || this.m_idleMessage) && this.m_exitIndicator) this.m_exitIndicator.restore();
     if (this.m_idleMessage) this.m_idleMessage.restore();
     if (this.m_exitHint) this.m_exitHint.restore();
-    if (this.m_finished) return;
+    if (this.m_isFinished()) return;
     if (this.m_showExitHint && this.m_app && this.m_exitHint) this.m_exitHint.render(canvas);
     if (this.m_idleMessage) this.m_idleMessage.render(canvas);
     if (this.m_exitIndicator) this.m_exitIndicator.render(canvas);
@@ -563,7 +555,7 @@ runeos.scene.Application.prototype.m_onFocus = function() {
  * @private
  */
 runeos.scene.Application.prototype.m_prepareExit = function() {
-    this.m_finished = true;
+    this.m_phase = runeos.scene.Application.Phase.STOPPING;
     if (this.m_highscoreSync) this.m_highscoreSync.dispose();
     this.m_highscoreSync = null;
     this.m_idle.dispose();
@@ -576,7 +568,6 @@ runeos.scene.Application.prototype.m_prepareExit = function() {
     this.m_resetExitHolds();
     if (this.m_exitIndicator) this.m_exitIndicator.dispose();
     this.m_exitIndicator = null;
-    this.m_request = null;
     this.m_files.dispose();
 };
 
@@ -602,7 +593,7 @@ runeos.scene.Application.prototype.m_finishExit = function() {
     this.m_releaseApplication();
     var destination = this.m_returnScene;
     this.m_returnScene = null;
-    this.m_stopped = true;
+    this.m_phase = runeos.scene.Application.Phase.STOPPED;
     var callbacks = this.m_onStopped;
     this.m_onStopped = [];
     if (callbacks.length > 0) {
@@ -665,8 +656,7 @@ runeos.scene.Application.prototype.m_updateIdle = function(step) {
 runeos.scene.Application.prototype.m_fetchSourceCode = function() {
     var scene = this;
     try {
-        var request = this.m_files.text(this.m_source, function(source) {
-            scene.m_request = null;
+        this.m_files.text(this.m_source, function(source) {
             if (!scene.m_isActive()) return;
             if (!source) {
                 scene.m_fail(new Error("Unable to load application: " + scene.m_source));
@@ -678,13 +668,9 @@ runeos.scene.Application.prototype.m_fetchSourceCode = function() {
                 scene.m_fail(error);
             }
         }, function(error) {
-            scene.m_request = null;
             if (scene.m_isActive()) scene.m_fail(error);
         });
-        // open/send failures can complete synchronously before text() returns.
-        if (!this.m_finished && this.m_files["length"] > 0) this.m_request = request;
     } catch (error) {
-        this.m_request = null;
         this.m_fail(error);
     }
 };
@@ -699,6 +685,7 @@ runeos.scene.Application.prototype.m_fetchSourceCode = function() {
  * @private
  */
 runeos.scene.Application.prototype.m_boot = function(exec) {
+    this.m_phase = runeos.scene.Application.Phase.STARTING;
     this.m_prepareBoot();
     this.m_execute(exec);
     this.m_startRegistered();
@@ -770,15 +757,24 @@ runeos.scene.Application.prototype.m_startRegistered = function() {
     this.m_highscoreSync = new runeos.sync.HighscoreSync(
         runeos.instance.config.sync.highscoresEnabled ? runeos.instance["highscoreProvider"] : null
     );
-    var scene = this;
-    this.m_app = runeos.app.bootstrap(function() {
-        scene.m_started = true;
-    });
+    this.m_app = runeos.app.bootstrap(this.m_onStarted.bind(this));
     if (!this.m_app) throw new Error("Application bootstrap returned no instance.");
     this.m_idle.reset();
     if (this.m_showExitHint) {
         this.m_exitHint = new runeos.ui.ExitHint(runeos.system.Config.getGroup("notifications"),
             runeos.system.Config.getGroup("text").bodySizePx);
+    }
+};
+
+/**
+ * Accepts SDK readiness only while this scene is starting.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Application.prototype.m_onStarted = function() {
+    if (this.m_phase === runeos.scene.Application.Phase.STARTING && this.m_isActive()) {
+        this.m_phase = runeos.scene.Application.Phase.RUNNING;
     }
 };
 
@@ -789,7 +785,7 @@ runeos.scene.Application.prototype.m_startRegistered = function() {
  * @private
  */
 runeos.scene.Application.prototype.m_recordGame = function() {
-    if (!this.m_started || this.m_historyGameId === null || !this.m_isActive()) return;
+    if (this.m_phase !== runeos.scene.Application.Phase.RUNNING || this.m_historyGameId === null || !this.m_isActive()) return;
     runeos.launcher.RecentGames.getShared().record(this.m_historyGameId);
     this.m_historyGameId = null;
 };
@@ -801,9 +797,20 @@ runeos.scene.Application.prototype.m_recordGame = function() {
  * @private
  */
 runeos.scene.Application.prototype.m_confirmLaunch = function() {
-    if (!this.m_launchController || !this.m_started || !this.m_isActive()) return;
+    if (!this.m_launchController || this.m_phase !== runeos.scene.Application.Phase.RUNNING || !this.m_isActive()) return;
     runeos.input.Haptics.play(this.m_launchController, "launch");
     this.m_launchController = null;
+};
+
+/**
+ * Checks whether shutdown has begun, including completed shutdowns.
+ *
+ * @returns {boolean}
+ * @protected
+ */
+runeos.scene.Application.prototype.m_isFinished = function() {
+    return this.m_phase === runeos.scene.Application.Phase.STOPPING ||
+        this.m_phase === runeos.scene.Application.Phase.STOPPED;
 };
 
 /**
@@ -813,7 +820,7 @@ runeos.scene.Application.prototype.m_confirmLaunch = function() {
  * @protected
  */
 runeos.scene.Application.prototype.m_isActive = function() {
-    return !this.m_finished && runeos.instance.scenes.current === this;
+    return !this.m_isFinished() && runeos.instance.scenes.current === this;
 };
 
 /**
@@ -826,10 +833,11 @@ runeos.scene.Application.prototype.m_isActive = function() {
  * @private
  */
 runeos.scene.Application.prototype.m_fail = function(error) {
-    if (this.m_finished) return;
+    if (this.m_isFinished()) return;
     var messages = runeos.system.Config.getGroup("notifications");
-    this.m_failureMessage = this.m_app ? messages.runtimeError : messages.startError;
-    runeos.application.ApplicationLog.write(error, this.m_metadata, this.m_source, this.m_app ? "runtime" : "startup");
+    var running = this.m_phase === runeos.scene.Application.Phase.RUNNING && this.m_app !== null;
+    this.m_failureMessage = running ? messages.runtimeError : messages.startError;
+    runeos.application.ApplicationLog.write(error, this.m_metadata, this.m_source, running ? "runtime" : "startup");
     console.warn("Application execution failed:", error);
     this.exit();
 };
@@ -956,7 +964,7 @@ runeos.scene.Application.prototype.m_cueExitHold = function(hold, index) {
  */
 runeos.scene.Application.prototype.m_updateExitIndicator = function() {
     var elapsed = this.m_getExitHoldTime();
-    if (this.m_finished || !this.m_exitIndicatorConfig.enabled || elapsed <= 0 ||
+    if (this.m_isFinished() || !this.m_exitIndicatorConfig.enabled || elapsed <= 0 ||
         elapsed < this.m_exitIndicatorConfig.delayMs || this.m_config.exitHoldMs <= 0) {
         if (this.m_exitIndicator) this.m_exitIndicator.hide();
         return;

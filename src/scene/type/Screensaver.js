@@ -183,7 +183,7 @@ runeos.scene.Screensaver.Options;
  * @ignore
  */
 runeos.scene.Screensaver.prototype.init = function() {
-    if (this.m_finished) return;
+    if (this.m_isFinished()) return;
     if (this.m_wakeBound) {
         runeos.scene.Application.prototype.init.call(this);
         return;
@@ -212,7 +212,7 @@ runeos.scene.Screensaver.prototype.init = function() {
  * @ignore
  */
 runeos.scene.Screensaver.prototype.update = function(step) {
-    if (this.m_finished) return;
+    if (this.m_isFinished()) return;
     if (this.m_creditsRegion) this.m_creditsRegion.restore();
     if (this.m_hasControllerActivity()) {
         this.m_wake();
@@ -238,7 +238,7 @@ runeos.scene.Screensaver.prototype.render = function(canvas) {
     if (this.m_hasFrame && !this.m_waking && runeos.instance.screenFade) runeos.instance.screenFade.reveal();
     if (this.m_waking && !this.m_credits) return;
     if (runeos.instance.screenFade && this.m_arrivalElapsed < this.m_arrivalDelay) return;
-    if (this.m_finished || !this.m_app || !this.m_creditsText || !this.m_creditsConfig.enabled ||
+    if (this.m_isFinished() || !this.m_app || !this.m_creditsText || !this.m_creditsConfig.enabled ||
         this.m_creditsElapsed >= this.m_creditsConfig.fadeInMs + this.m_creditsConfig.holdMs + this.m_creditsConfig.fadeOutMs) return;
     this.m_renderCredits(canvas);
 };
@@ -444,7 +444,7 @@ runeos.scene.Screensaver.prototype.m_hasControllerActivity = function() {
  * @private
  */
 runeos.scene.Screensaver.prototype.m_wake = function() {
-    if (this.m_waking || this.m_finished) return;
+    if (this.m_waking || this.m_isFinished()) return;
     this.m_waking = true;
     var scene = this;
     if (runeos.instance && runeos.instance.screenFade) runeos.instance.screenFade.cover(function() { scene.exit(); });
@@ -462,10 +462,10 @@ runeos.scene.Screensaver.prototype.m_wake = function() {
  * @private
  */
 runeos.scene.Screensaver.prototype.m_rotate = function(source, metadata) {
-    if (this.m_finished || this.m_waking) return;
+    if (this.m_isFinished() || this.m_waking) return;
     var scene = this;
     var replace = function() {
-        if (scene.m_finished) return;
+        if (scene.m_isFinished()) return;
         if (scene.m_waking) {
             scene.exit();
             return;
