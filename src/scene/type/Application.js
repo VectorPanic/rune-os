@@ -423,7 +423,6 @@ runeos.scene.Application.prototype.update = function(step) {
     if (this.m_updateIdle(step)) return;
     try {
         runeos.application.SdkLifecycle.tick(this.m_app);
-        this.m_recordGame();
         this.m_confirmLaunch();
     } catch (error) {
         this.m_fail(error);
@@ -809,27 +808,24 @@ runeos.scene.Application.prototype.m_onStarted = function() {
 };
 
 /**
- * Records a catalog game once the SDK has started and completed an update.
+ * Records the launch and plays controller feedback after a successful update.
  *
- * @returns {undefined}
- * @private
- */
-runeos.scene.Application.prototype.m_recordGame = function() {
-    if (this.m_phase !== runeos.scene.Application.Phase.RUNNING || this.m_historyGameId === null || !this.m_isActive()) return;
-    runeos.launcher.RecentGames.getShared().record(this.m_historyGameId);
-    this.m_historyGameId = null;
-};
-
-/**
- * Confirms game launch once the SDK has started and completed an update.
+ * Each action runs once, while this scene is active and the SDK is ready.
  *
  * @returns {undefined}
  * @private
  */
 runeos.scene.Application.prototype.m_confirmLaunch = function() {
-    if (!this.m_launchController || this.m_phase !== runeos.scene.Application.Phase.RUNNING || !this.m_isActive()) return;
-    runeos.input.Haptics.play(this.m_launchController, "launch");
-    this.m_launchController = null;
+    if (this.m_phase !== runeos.scene.Application.Phase.RUNNING || !this.m_isActive()) return;
+
+    if (this.m_historyGameId !== null) {
+        runeos.launcher.RecentGames.getShared().record(this.m_historyGameId);
+        this.m_historyGameId = null;
+    }
+    if (this.m_launchController) {
+        runeos.input.Haptics.play(this.m_launchController, "launch");
+        this.m_launchController = null;
+    }
 };
 
 /**
