@@ -252,20 +252,12 @@ runeos.scene.Application = function(source, returnScene, options) {
     this.m_onStopped = [];
 
     /**
-     * Hold progress per controller slot; never retains native Gamepad objects.
+     * Tracks the independent holds that request application exit.
      *
-     * @type {Array.<?{id: string, elapsed: number, notified: boolean}>}
+     * @type {runeos.application.ExitHold}
      * @private
      */
-    this.m_gamepadHolds = [];
-
-    /**
-     * Elapsed Escape hold in milliseconds; null while the key is released.
-     *
-     * @type {?number}
-     * @private
-     */
-    this.m_escapeElapsed = null;
+    this.m_exitHold = new runeos.application.ExitHold(this.m_config, this.m_exitIndicatorConfig);
 };
 
 //------------------------------------------------------------------------------
@@ -408,9 +400,9 @@ runeos.scene.Application.prototype.update = function(step) {
     if (this.m_idleMessage) this.m_idleMessage.restore();
     if (this.m_exitHint) {
         this.m_exitHint.restore();
-        this.m_exitHint.update(step, this.m_getExitHoldTime() > 0);
+        this.m_exitHint.update(step, this.m_exitHold.getElapsed() > 0);
     }
-    if (this.m_updateEscapeExit(step) || this.m_updateGamepadExit(step)) {
+    if (this.m_gamepadFocused && this.m_exitHold.update(step)) {
         this.exit();
         return;
     }
@@ -506,7 +498,7 @@ runeos.scene.Application.prototype.m_onKeyDown = function(event) {
     event.preventDefault();
     event.stopImmediatePropagation();
     if (!this.m_gamepadFocused || event.repeat) return;
-    if (this.m_escapeElapsed === null) this.m_escapeElapsed = 0;
+    this.m_exitHold.pressEscape();
 };
 
 /**
@@ -521,7 +513,7 @@ runeos.scene.Application.prototype.m_onKeyUp = function(event) {
     if (!this.m_isActive() || (event.key !== "Escape" && event.code !== "Escape" && event.keyCode !== 27)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    this.m_escapeElapsed = null;
+    this.m_exitHold.releaseEscape();
     this.m_updateExitIndicator();
 };
 
@@ -900,85 +892,8 @@ runeos.scene.Application.prototype.m_releaseApplication = function() {
  * @private
  */
 runeos.scene.Application.prototype.m_resetExitHolds = function() {
-    this.m_escapeElapsed = null;
-    this.m_gamepadHolds.length = 0;
+    this.m_exitHold.reset();
     if (this.m_exitIndicator) this.m_exitIndicator.hide();
-};
-
-/**
- * Detects Escape held continuously for the configured exit duration.
- * Repeated keydown events do not restart the hold; keyup and focus changes do.
- *
- * @param {number} step Elapsed frame time in milliseconds.
- *
- * @returns {boolean} Whether the keyboard exit hold is complete.
- * @private
- */
-runeos.scene.Application.prototype.m_updateEscapeExit = function(step) {
-    if (!this.m_gamepadFocused || this.m_escapeElapsed === null) return false;
-    if (typeof step === "number" && isFinite(step) && step > 0) this.m_escapeElapsed += step;
-    return this.m_escapeElapsed >= this.m_config.exitHoldMs;
-};
-
-/**
- * Detects Select + Start held on one controller for the configured duration. This narrow
- * shortcut stays active while normal OS navigation is suspended during Application.
- * Release, disconnect, device replacement, API failure and blur reset progress.
- *
- * @param {number} step Elapsed frame time in milliseconds.
- *
- * @returns {boolean} Whether a controller completed the hold.
- * @private
- */
-runeos.scene.Application.prototype.m_updateGamepadExit = function(step) {
-    if (!this.m_gamepadFocused) return false;
-    var states = runeos.input.Gamepad.getStates();
-    step = typeof step === "number" && isFinite(step) ? Math.max(0, step) : 0;
-    this.m_gamepadHolds.length = states.length;
-    for (var i = 0; i < states.length; i++) {
-        var state = states[i];
-        var buttons = state && state.buttons;
-        if (!state || state.connected === false || !buttons ||
-            !runeos.input.Gamepad.isButtonPressed(buttons[runeos.input.Gamepad.SELECT], this.m_config.buttonThreshold) ||
-            !runeos.input.Gamepad.isButtonPressed(buttons[runeos.input.Gamepad.START], this.m_config.buttonThreshold)) {
-            this.m_gamepadHolds[i] = null;
-            continue;
-        }
-        var hold = this.m_gamepadHolds[i];
-        if (!hold || hold.id !== state.id) {
-            // The first sample establishes the start, not an already elapsed hold.
-            hold = {
-                id: state.id,
-                elapsed: 0,
-                notified: false
-            };
-            this.m_gamepadHolds[i] = hold;
-        } else {
-            hold.elapsed += step;
-        }
-        if (hold.elapsed >= this.m_config.exitHoldMs) {
-            runeos.input.Haptics.play({index: i, id: hold.id}, "exit");
-            return true;
-        }
-        this.m_cueExitHold(hold, i);
-    }
-    
-    return false;
-};
-
-/**
- * Gives one light cue when a controller hold reaches the indicator delay.
- *
- * @param {{id: string, elapsed: number, notified: boolean}} hold Controller hold.
- * @param {number} index Controller slot.
- * @returns {undefined}
- * @private
- */
-runeos.scene.Application.prototype.m_cueExitHold = function(hold, index) {
-    if (hold.notified || !this.m_exitIndicatorConfig.enabled || hold.elapsed <= 0 ||
-        hold.elapsed < this.m_exitIndicatorConfig.delayMs) return;
-    hold.notified = true;
-    runeos.input.Haptics.play({index: index, id: hold.id}, "hold");
 };
 
 /**
@@ -989,7 +904,7 @@ runeos.scene.Application.prototype.m_cueExitHold = function(hold, index) {
  * @private
  */
 runeos.scene.Application.prototype.m_updateExitIndicator = function() {
-    var elapsed = this.m_getExitHoldTime();
+    var elapsed = this.m_exitHold.getElapsed();
     if (this.m_isFinished() || !this.m_exitIndicatorConfig.enabled || elapsed <= 0 ||
         elapsed < this.m_exitIndicatorConfig.delayMs || this.m_config.exitHoldMs <= 0) {
         if (this.m_exitIndicator) this.m_exitIndicator.hide();
@@ -997,19 +912,4 @@ runeos.scene.Application.prototype.m_updateExitIndicator = function() {
     }
     if (!this.m_exitIndicator) this.m_exitIndicator = new runeos.ui.HoldIndicator({config: this.m_exitIndicatorConfig});
     this.m_exitIndicator.show(elapsed / this.m_config.exitHoldMs);
-};
-
-/**
- * Finds the most advanced active shortcut without combining independent holds.
- *
- * @returns {number} Longest active hold in milliseconds.
- * @private
- */
-runeos.scene.Application.prototype.m_getExitHoldTime = function() {
-    var elapsed = this.m_escapeElapsed === null ? 0 : this.m_escapeElapsed;
-    for (var i = 0; i < this.m_gamepadHolds.length; i++) {
-        var hold = this.m_gamepadHolds[i];
-        if (hold) elapsed = Math.max(elapsed, hold.elapsed);
-    }
-    return elapsed;
 };

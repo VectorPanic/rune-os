@@ -64,6 +64,7 @@ google-closure-compiler \
 --js "./../../src/application/ApplicationLog.js" \
 --js "./../../src/application/SdkLifecycle.js" \
 --js "./../../src/application/ApplicationIdle.js" \
+--js "./../../src/application/ExitHold.js" \
 --js "./../../src/ui/GameMessage.js" \
 --js "./../../src/ui/ExitHint.js" \
 --js "./../../src/scene/type/Application.js" \
