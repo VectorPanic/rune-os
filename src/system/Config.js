@@ -410,6 +410,7 @@ runeos.system.Config.DEFAULTS = new runeos.system.config.Values().freeze({
     input: {
         useKeyboard: true,
         useGamepads: true,
+        vibrationEnabled: true,
         navigationStick: "right",
         stickEngage: 0.55,
         stickRelease: 0.35,

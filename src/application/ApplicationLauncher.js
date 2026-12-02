@@ -335,7 +335,8 @@ runeos.application.ApplicationLauncher.prototype.m_acceptRequest = function(requ
         library: request.library,
         scenes: request.scenes,
         kind: request.kind || "application",
-        data: request.data
+        data: request.data,
+        controller: request.controller
     });
     this.m_error = null;
     this.m_generation++;
@@ -446,6 +447,7 @@ runeos.application.ApplicationLauncher.prototype.m_createScene = function(source
 
     return new runeos.scene.Application(source, this.m_returnScene, {
         metadata: request.data,
+        controller: request.controller,
         gameId: request.data ? runeos.catalog.GameRegistry.getId(request.data) : undefined
     });
 };

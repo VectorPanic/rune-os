@@ -188,6 +188,14 @@ runeos.scene.Application = function(source, returnScene, options) {
     this.m_started = false;
 
     /**
+     * Controller awaiting confirmation of the first successful game frame.
+     *
+     * @type {?runeos.input.Haptics.Target}
+     * @private
+     */
+    this.m_launchController = options.controller || null;
+
+    /**
      * Immutable loading settings used by this component.
      *
      * @type {Object}
@@ -270,7 +278,7 @@ runeos.scene.Application = function(source, returnScene, options) {
     /**
      * Hold progress per controller slot; never retains native Gamepad objects.
      *
-     * @type {Array.<Object>}
+     * @type {Array.<?{id: string, elapsed: number, notified: boolean}>}
      * @private
      */
     this.m_gamepadHolds = [];
@@ -304,6 +312,7 @@ runeos.scene.Application.prototype.constructor = runeos.scene.Application;
  *     exitIndicatorConfig: (Object|undefined),
  *     loadingConfig: (Object|undefined),
  *     gameId: (string|undefined),
+ *     controller: (runeos.input.Haptics.Target|undefined),
  *     metadata: (Object|undefined)
  * }}
  */
@@ -423,6 +432,7 @@ runeos.scene.Application.prototype.update = function(step) {
     try {
         runeos.application.SdkLifecycle.tick(this.m_app);
         this.m_recordGame();
+        this.m_confirmLaunch();
     } catch (error) {
         this.m_fail(error);
     }
@@ -785,6 +795,18 @@ runeos.scene.Application.prototype.m_recordGame = function() {
 };
 
 /**
+ * Confirms game launch once the SDK has started and completed an update.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Application.prototype.m_confirmLaunch = function() {
+    if (!this.m_launchController || !this.m_started || !this.m_isActive()) return;
+    runeos.input.Haptics.play(this.m_launchController, "launch");
+    this.m_launchController = null;
+};
+
+/**
  * Checks whether asynchronous work still belongs to the active scene.
  *
  * @returns {boolean} Whether this execution scene is active.
@@ -893,16 +915,36 @@ runeos.scene.Application.prototype.m_updateGamepadExit = function(step) {
             // The first sample establishes the start, not an already elapsed hold.
             hold = {
                 id: state.id,
-                elapsed: 0
+                elapsed: 0,
+                notified: false
             };
             this.m_gamepadHolds[i] = hold;
         } else {
             hold.elapsed += step;
         }
-        if (hold.elapsed >= this.m_config.exitHoldMs) return true;
+        if (hold.elapsed >= this.m_config.exitHoldMs) {
+            runeos.input.Haptics.play({index: i, id: hold.id}, "exit");
+            return true;
+        }
+        this.m_cueExitHold(hold, i);
     }
     
     return false;
+};
+
+/**
+ * Gives one light cue when a controller hold reaches the indicator delay.
+ *
+ * @param {{id: string, elapsed: number, notified: boolean}} hold Controller hold.
+ * @param {number} index Controller slot.
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Application.prototype.m_cueExitHold = function(hold, index) {
+    if (hold.notified || !this.m_exitIndicatorConfig.enabled || hold.elapsed <= 0 ||
+        hold.elapsed < this.m_exitIndicatorConfig.delayMs) return;
+    hold.notified = true;
+    runeos.input.Haptics.play({index: index, id: hold.id}, "hold");
 };
 
 /**

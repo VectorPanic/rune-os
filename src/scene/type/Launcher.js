@@ -125,6 +125,14 @@ runeos.scene.Launcher = function(options) {
     this.m_categoryPicker = null;
 
     /**
+     * Last blocked category direction per controller slot.
+     *
+     * @type {!Object<number, string>}
+     * @private
+     */
+    this.m_categoryEdges = {};
+
+    /**
      * Whether the first entrance has already been shown.
      *
      * @type {boolean}
@@ -540,9 +548,10 @@ runeos.scene.Launcher.prototype.showError = function(message) {
 /**
  * Launches the selected tile when it has an application source URL.
  *
+ * @param {?runeos.input.Haptics.Target} [controller] Controller that requested the launch.
  * @returns {boolean} Whether a launch request was accepted.
  */
-runeos.scene.Launcher.prototype.launchSelected = function() {
+runeos.scene.Launcher.prototype.launchSelected = function(controller) {
     if (runeos.instance && runeos.instance.screenFade && runeos.instance.screenFade.active) return false;
     if (this.m_refreshing) return false;
     if (runeos.instance && runeos.instance.librarySync && runeos.instance.librarySync.publishing) return false;
@@ -562,7 +571,8 @@ runeos.scene.Launcher.prototype.launchSelected = function() {
         data: tile.data,
         library: this.library,
         scenes: runeos.instance.scenes,
-        kind: "application"
+        kind: "application",
+        controller: controller
     });
 };
 
@@ -675,10 +685,44 @@ runeos.scene.Launcher.prototype.m_handleInput = function(step) {
     var command = this.m_selectorInput.read(step, this["keyboard"], this["gamepads"]);
     if (command === "categories") this.m_categoryPicker.show(this.m_tilemaps["tilemaps"], this.m_tilemaps["selected"]);
     else if (command === "refresh") this.m_refreshLibrary(true);
-    else if (command === "launch") this.launchSelected();
-    else if (command === "category-left") this.m_tilemaps.navigateCategory("LEFT");
-    else if (command === "category-right") this.m_tilemaps.navigateCategory("RIGHT");
+    else if (command === "launch") this.launchSelected(this.m_getConfirmController());
+    else if (command === "category-left") this.m_jumpCategory("LEFT", runeos.input.Gamepad.L1);
+    else if (command === "category-right") this.m_jumpCategory("RIGHT", runeos.input.Gamepad.R1);
     else if (command) this.m_tilemaps.navigate(command);
+};
+
+/**
+ * Jumps categories and gives one edge cue per blocked direction.
+ *
+ * @param {string} direction Category navigation direction.
+ * @param {number} button Shoulder button that triggered the jump.
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Launcher.prototype.m_jumpCategory = function(direction, button) {
+    var gamepads = this["gamepads"];
+    var source = gamepads && gamepads.getPressSource(button);
+    if (this.m_tilemaps.navigateCategory(direction)) {
+        runeos.input.Haptics.play(source, "category");
+        return;
+    }
+    if (!source || !this.m_tilemaps["navigableCount"]) return;
+    var edge = source.id + ":" + direction;
+    if (this.m_categoryEdges[source.index] === edge) return;
+    this.m_categoryEdges[source.index] = edge;
+    runeos.input.Haptics.play(source, "edge");
+};
+
+/**
+ * Finds the controller confirmation unless the keyboard took precedence.
+ *
+ * @returns {?runeos.input.Haptics.Target}
+ * @private
+ */
+runeos.scene.Launcher.prototype.m_getConfirmController = function() {
+    var gamepads = this["gamepads"];
+    if (!gamepads || this["keyboard"].justPressed("ENTER")) return null;
+    return gamepads.getPressSource(runeos.input.Gamepad.A) || gamepads.getPressSource(runeos.input.Gamepad.START);
 };
 
 /**
@@ -695,7 +739,9 @@ runeos.scene.Launcher.prototype.m_handleCategoryPicker = function(step) {
         this.m_categoryPicker.hide();
         this.m_selectorInput.reset();
         if (command === "choose" && category && this.m_tilemaps["tilemaps"].indexOf(category) !== -1) {
+            var changed = this.m_tilemaps["selected"] !== category;
             this.m_tilemaps.select(category, true, "navigation");
+            if (changed) runeos.input.Haptics.play(this.m_getConfirmController(), "category");
         }
     } else if (command) {
         this.m_categoryPicker.move(command);
@@ -1467,8 +1513,9 @@ runeos.scene.Launcher.prototype.m_showUnavailableGame = function(tile, code) {
 runeos.scene.Launcher.prototype.m_onSelectionChange = function(map, tile, previous, reason) {
     if (this.m_disposed || this.m_refreshing) return;
     this.m_updateCategoryHeader();
-    if (reason !== "navigation") return;
     var categoryChanged = map !== previous.tilemap;
+    if (categoryChanged) this.m_categoryEdges = {};
+    if (reason !== "navigation") return;
     if (map && categoryChanged) this.m_animateCategoryEntry(map, previous.tilemap);
     if (!tile || !this.m_navigateSound) return;
     var effect = categoryChanged ? this.m_audioConfig.categoryChange : this.m_audioConfig.selection;

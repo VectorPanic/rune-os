@@ -384,6 +384,17 @@ runeos.input.Gamepads.prototype.justPressed = function(button) {
 };
 
 /**
+ * Captures the slot and identity of the controller that pressed a button.
+ *
+ * @param {number} button Standard browser button index.
+ * @returns {?runeos.input.Haptics.Target}
+ */
+runeos.input.Gamepads.prototype.getPressSource = function(button) {
+    var pad = this.m_find("justPressed", button);
+    return pad ? {index: pad["index"], id: pad["id"]} : null;
+};
+
+/**
  * Reads justReleased on any controller, preserving each device's own edge
  * state.
  *
@@ -524,9 +535,22 @@ runeos.input.Gamepads.prototype.dispose = function() {
  * @private
  */
 runeos.input.Gamepads.prototype.m_any = function(name, value, property) {
+    return this.m_find(name, value, property) !== null;
+};
+
+/**
+ * Finds the first connected controller matching a sampled input.
+ *
+ * @param {string} name Input method or property.
+ * @param {*} value Input argument.
+ * @param {boolean} [property] Whether to read a property.
+ * @returns {?runeos.input.Gamepad}
+ * @private
+ */
+runeos.input.Gamepads.prototype.m_find = function(name, value, property) {
     for (var i = 0; i < this.m_gamepads.length; i++) {
         var gamepad = this.m_gamepads[i];
-        if (gamepad && gamepad.connected && (property ? gamepad[name] : gamepad[name](value))) return true;
+        if (gamepad && gamepad.connected && (property ? gamepad[name] : gamepad[name](value))) return gamepad;
     }
-    return false;
+    return null;
 };

@@ -38,6 +38,7 @@ google-closure-compiler \
 --js "./../../src/input/keyboard/KeyboardOptions.js" \
 --js "./../../src/input/keyboard/Keyboard.js" \
 --js "./../../src/input/gamepad/Gamepad.js" \
+--js "./../../src/input/gamepad/Haptics.js" \
 --js "./../../src/input/gamepad/Gamepads.js" \
 --js "./../../src/input/Inputs.js" \
 --js "./../../src/input/Activity.js" \
