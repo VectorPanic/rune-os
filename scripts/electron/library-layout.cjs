@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const prepareLibrary = require("./library.cjs");
 
-const SHARED = new Set(["config.json", "log", "local", "remote", ".DS_Store"]);
+const SHARED = new Set(["config.json", "config.example.json", "log", "local", "remote", ".DS_Store"]);
 
 /** Prepares shared settings and independent local/remote content directories. */
 module.exports = function prepareLayout(directory, seed, previousRemote) {

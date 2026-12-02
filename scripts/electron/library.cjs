@@ -24,7 +24,7 @@ module.exports = function prepareLibrary(directory, seed) {
     function copy(source, destination) {
         fs.mkdirSync(destination, {recursive: true});
         for (const entry of fs.readdirSync(source, {withFileTypes: true})) {
-            if (source === seed && ["log", "remote"].includes(entry.name)) continue;
+            if (source === seed && ["config.json", "config.example.json", "log", "remote"].includes(entry.name)) continue;
             const input = path.join(source, entry.name);
             const output = path.join(destination, entry.name);
             if (entry.isDirectory()) copy(input, output);
@@ -32,6 +32,7 @@ module.exports = function prepareLibrary(directory, seed) {
         }
     }
     copy(seed, staging);
+    initializeConfig(staging, seed);
     fs.renameSync(staging, directory);
     return directory;
 };
@@ -83,10 +84,17 @@ function initializeScreensavers(directory) {
     fs.renameSync(staging, target);
 }
 
-/** Seeds user settings on upgrade without replacing an existing configuration. */
+/**
+ * Creates machine settings from the bundled template when the file is absent.
+ *
+ * @param {string} directory Writable library directory.
+ * @param {string} seed Library containing the configuration template.
+ *
+ * @returns {undefined}
+ */
 function initializeConfig(directory, seed) {
     const target = path.join(directory, "config.json");
-    const source = path.join(seed, "config.json");
+    const source = path.join(seed, "config.example.json");
     if (fs.existsSync(target) || !fs.existsSync(source)) return;
     fs.copyFileSync(source, target, fs.constants.COPYFILE_EXCL);
 }

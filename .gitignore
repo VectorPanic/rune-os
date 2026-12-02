@@ -11,6 +11,9 @@ node_modules
 asset/tmp
 library/remote/
 
+# LOCAL CONFIGURATION
+/library/config.json
+
 # TEST FILES
 scripts/tests
 

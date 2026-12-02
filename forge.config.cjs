@@ -54,6 +54,7 @@ function isLocalFile(file) {
     const name = file.split("/").pop();
 
     return temporaryFiles.includes(name)
+        || file === "library/config.json"
         || file === "library/README.md"
         || localDirectories.some(directory => isWithin(file, directory));
 }

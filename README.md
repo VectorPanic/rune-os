@@ -97,7 +97,30 @@ Categories and ranking rules are defined in `categories.json`, while available t
 
 ## Configuration
 
-Rune OS is configured through `library/config.json`. Settings control input devices, available games, audio, screensavers, and synchronization.
+Rune OS creates `config.json` from the checked-in `library/config.example.json`
+when the active library has no configuration. Edit the generated file to
+configure input, available games, audio, screensavers, and synchronization.
+
+- `npm start` uses `library/config.json` under Electron's `userData` directory
+  for the account running Rune OS.
+- `npm test` uses `library/config.json` inside the checkout.
+
+Existing configurations are preserved on startup. The generated file is ignored
+by Git and excluded from application packages.
+
+### Updating an existing checkout
+
+Before the first update that removes the tracked `library/config.json`, back up
+the configuration used by your installation outside the checkout. If the tracked
+copy has local changes, restore Git's copy only after verifying the backup so
+that the update can proceed. After pulling, place your saved configuration in
+the active library above. If you already use `npm start` with settings in
+Electron's `userData` directory, those settings stay in place.
+
+For subsequent updates, pull the changes, run `npm run build`, and restart
+Rune OS. The local configuration stays in place.
+
+### Example settings
 
 ```json
 {
