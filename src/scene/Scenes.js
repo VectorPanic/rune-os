@@ -171,23 +171,17 @@ runeos.scene.Scenes.prototype.m_validateScene = function(scene) {
 };
 
 /**
- * Starts one departure and activates the latest destination when it completes.
- * Duplicate or stale continuations cannot activate a scene twice. A failed
- * departure releases pending state so a later explicit request can retry.
+ * Starts one departure. A synchronous failure releases the pending request
+ * if this departure still owns it.
  *
  * @returns {undefined}
  * @private
  */
 runeos.scene.Scenes.prototype.m_leaveCurrent = function() {
-    var manager = this;
     var departureId = ++this.m_departureId;
     this.m_leaving = true;
     try {
-        this.m_scene.leave(function() {
-            if (!manager.m_leaving || departureId !== manager.m_departureId) return;
-            manager.m_leaving = false;
-            manager.m_activatePending();
-        });
+        this.m_scene.leave(this.m_completeDeparture.bind(this, departureId));
     } catch (error) {
         if (departureId === this.m_departureId && this.m_leaving) {
             this.m_leaving = false;
@@ -195,6 +189,21 @@ runeos.scene.Scenes.prototype.m_leaveCurrent = function() {
         }
         throw error;
     }
+};
+
+/**
+ * Activates the latest destination after the current departure completes.
+ *
+ * @param {number} departureId Identifier captured when the scene began leaving.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Scenes.prototype.m_completeDeparture = function(departureId) {
+    if (!this.m_leaving || departureId !== this.m_departureId) return;
+
+    this.m_leaving = false;
+    this.m_activatePending();
 };
 
 /**
