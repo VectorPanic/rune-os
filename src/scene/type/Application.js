@@ -648,31 +648,61 @@ runeos.scene.Application.prototype.m_updateIdle = function(step) {
 };
 
 /**
- * Fetches the selected bundle, handling network, HTTP and compilation failures.
+ * Requests the selected bundle through the scene's file loader.
  *
  * @returns {undefined}
  * @private
  */
 runeos.scene.Application.prototype.m_fetchSourceCode = function() {
-    var scene = this;
     try {
-        this.m_files.text(this.m_source, function(source) {
-            if (!scene.m_isActive()) return;
-            if (!source) {
-                scene.m_fail(new Error("Unable to load application: " + scene.m_source));
-                return;
-            }
-            try {
-                scene.m_boot(new Function(source));
-            } catch (error) {
-                scene.m_fail(error);
-            }
-        }, function(error) {
-            if (scene.m_isActive()) scene.m_fail(error);
-        });
+        this.m_files.text(this.m_source, this.m_onSourceLoaded.bind(this), this.m_onSourceError.bind(this));
+    } catch (error) {
+        this.m_onSourceError(error);
+    }
+};
+
+/**
+ * Compiles the delivered source before handing it to the boot sequence.
+ *
+ * @param {string} source Application bundle source.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Application.prototype.m_onSourceLoaded = function(source) {
+    if (!this.m_isLoadingSource()) return;
+    if (!source) {
+        this.m_onSourceError(new Error("Unable to load application: " + this.m_source));
+        return;
+    }
+
+    try {
+        this.m_boot(new Function(source));
     } catch (error) {
         this.m_fail(error);
     }
+};
+
+/**
+ * Reports a file loading error while the request still belongs to this scene.
+ *
+ * @param {Error} error Source loading error.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Application.prototype.m_onSourceError = function(error) {
+    if (this.m_isLoadingSource()) this.m_fail(error);
+};
+
+/**
+ * Checks whether this scene can still accept a result from the file loader.
+ *
+ * @returns {boolean}
+ * @private
+ */
+runeos.scene.Application.prototype.m_isLoadingSource = function() {
+    return this.m_phase === runeos.scene.Application.Phase.LOADING && this.m_isActive();
 };
 
 /**
