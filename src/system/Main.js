@@ -564,20 +564,33 @@ runeos.system.Main.prototype.m_tick = function(timestamp) {
         this.m_screenFade.restore();
         this.m_screenFade.update(step);
     }
+    this.m_updateScene(step);
+    this.m_syncLibrary(step);
+    this.render();
+    window.requestAnimationFrame(this.m_tick);
+};
+
+/**
+ * Updates the active scene and transfers host controls if the scene changes.
+ *
+ * @param {number} step Elapsed time in milliseconds.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.system.Main.prototype.m_updateScene = function(step) {
     var scene = this.m_scenes["current"];
     if (scene && scene.renderToScreen && scene.tweens) {
         scene.tweens.update(step);
     }
-    this.m_syncInputs();
-    this.m_syncSounds();
+
+    this.m_syncSceneControls();
     if (this.m_sounds) this.m_sounds.update(step);
     this.m_inputs.update();
     this.m_scenes.update(step);
-    this.m_syncInputs();
-    this.m_syncSounds();
-    this.m_syncLibrary(step);
-    this.render();
-    window.requestAnimationFrame(this.m_tick);
+
+    // Updating the scene can hand control to an application or back to the OS.
+    this.m_syncSceneControls();
 };
 
 /**
@@ -593,16 +606,17 @@ runeos.system.Main.prototype.m_constructInputs = function() {
 };
 
 /**
- * Enables OS input only while an OS scene owns the display.
+ * Enables OS input and audio while an OS scene owns the display.
  *
  * @returns {undefined}
  * @private
  */
-runeos.system.Main.prototype.m_syncInputs = function() {
+runeos.system.Main.prototype.m_syncSceneControls = function() {
     var scene = this.m_scenes["current"];
     var enabled = Boolean(scene && scene.renderToScreen);
     this.m_inputs["keyboard"].enabled = enabled;
     if (this.m_inputs.gamepads) this.m_inputs.gamepads.enabled = enabled;
+    if (this.m_sounds) this.m_sounds.enabled = enabled;
 };
 
 /**
@@ -616,17 +630,4 @@ runeos.system.Main.prototype.m_constructSounds = function() {
         config: this.config.audio,
         loadingConfig: this.config.loading
     });
-};
-
-/**
- * Silences OS voices during Application and resumes previous playback on return.
- *
- * @returns {undefined}
- * @private
- */
-runeos.system.Main.prototype.m_syncSounds = function() {
-    if (this.m_sounds) {
-        var scene = this.m_scenes["current"];
-        this.m_sounds.enabled = Boolean(scene && scene.renderToScreen);
-    }
 };
