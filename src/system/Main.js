@@ -337,13 +337,31 @@ Object.defineProperty(runeos.system.Main.prototype, "screenFade", {
 //------------------------------------------------------------------------------
 
 /**
- * Renders OS scenes, restoring shared screen state when returning from Application.
+ * Composites the active scene and fade on the shared screen.
  *
  * @returns {undefined}
  */
 runeos.system.Main.prototype.render = function() {
     if (this.m_screenFade) this.m_screenFade.restore();
     var scene = this.m_scenes["current"];
+    this.m_renderSceneStage(scene);
+    if (scene && typeof scene.render === "function") scene.render(this.m_screen["canvas"]);
+    if (this.m_screenFade) this.m_screenFade.render(this.m_screen["canvas"]);
+};
+
+//------------------------------------------------------------------------------
+// Private prototype methods
+//------------------------------------------------------------------------------
+
+/**
+ * Draws the OS stage and restores the shared screen when OS drawing resumes.
+ *
+ * @param {?runeos.scene.Scene} scene Current scene, if one is active.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.system.Main.prototype.m_renderSceneStage = function(scene) {
     var loadingStage = scene && scene.loadingStage;
     if (scene && (scene.renderToScreen || loadingStage)) {
         if (!this.m_renderingOS) {
@@ -355,13 +373,7 @@ runeos.system.Main.prototype.render = function() {
     } else {
         this.m_renderingOS = false;
     }
-    if (scene && typeof scene.render === "function") scene.render(this.m_screen["canvas"]);
-    if (this.m_screenFade) this.m_screenFade.render(this.m_screen["canvas"]);
 };
-
-//------------------------------------------------------------------------------
-// Private prototype methods
-//------------------------------------------------------------------------------
 
 /**
  * Registers OS startup and exposes this instance through runeos.instance.
