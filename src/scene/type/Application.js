@@ -196,12 +196,12 @@ runeos.scene.Application = function(source, returnScene, options) {
     this.m_loadingConfig = runeos.system.Config.getGroup("loading", options.loadingConfig);
 
     /**
-     * Application-relative resource scope, retained until shutdown completes.
+     * Bundle resources and registration, retained until shutdown completes.
      *
-     * @type {runeos.util.ResourceBase}
+     * @type {?runeos.application.BundleScope}
      * @private
      */
-    this.m_resourceBase = null;
+    this.m_bundleScope = null;
 
     /**
      * File transport owning source-request cancellation and cleanup.
@@ -226,22 +226,6 @@ runeos.scene.Application = function(source, returnScene, options) {
      * @private
      */
     this.m_exitBound = false;
-
-    /**
-     * Application namespace registered by this execution session.
-     *
-     * @type {Object}
-     * @private
-     */
-    this.m_namespace = null;
-
-    /**
-     * Newly exported application globals owned by this session.
-     *
-     * @type {Array.<string>}
-     * @private
-     */
-    this.m_exports = [];
 
     /**
      * Completion callbacks waiting for asynchronous application shutdown.
@@ -708,12 +692,13 @@ runeos.scene.Application.prototype.m_isLoadingSource = function() {
 runeos.scene.Application.prototype.m_boot = function(exec) {
     this.m_phase = runeos.scene.Application.Phase.STARTING;
     this.m_prepareBoot();
-    this.m_execute(exec);
+    this.m_bundleScope = new runeos.application.BundleScope(this.m_source);
+    this.m_bundleScope.execute(exec);
     this.m_startRegistered();
 };
 
 /**
- * Hides launch progress and selects the bundle's resource directory.
+ * Hides launch progress and refreshes the idle timer before execution.
  *
  * @returns {undefined}
  * @private
@@ -722,46 +707,6 @@ runeos.scene.Application.prototype.m_prepareBoot = function() {
     if (this.m_exitOnIdle) this.m_idle.start();
     var indicator = this.m_returnScene && this.m_returnScene.launchIndicator;
     if (indicator) indicator.hide();
-    this.m_resourceBase = new runeos.util.ResourceBase(runeos.util.Paths.directory(this.m_source));
-};
-
-/**
- * Executes the bundle and tracks its registration even when execution fails.
- *
- * @param {Function} exec Compiled application bundle.
- *
- * @returns {undefined}
- * @private
- */
-runeos.scene.Application.prototype.m_execute = function(exec) {
-    runeos.app = null;
-    var previousGlobals = Object.getOwnPropertyNames(window);
-    try {
-        exec();
-    } finally {
-        this.m_captureExports(previousGlobals);
-    }
-};
-
-/**
- * Records newly introduced globals owned by the registered application namespace.
- *
- * @param {Array.<string>} previousGlobals Global names present before bundle execution.
- *
- * @returns {undefined}
- * @private
- */
-runeos.scene.Application.prototype.m_captureExports = function(previousGlobals) {
-    this.m_namespace = runeos.app;
-    var globals = Object.getOwnPropertyNames(window);
-    for (var i = 0; i < globals.length; i++) {
-        var name = globals[i];
-        var descriptor = Object.getOwnPropertyDescriptor(window, name);
-        if (previousGlobals.indexOf(name) === -1 && descriptor &&
-            descriptor.value === this.m_namespace && this.m_namespace !== null) {
-            this.m_exports.push(name);
-        }
-    }
 };
 
 /**
@@ -772,13 +717,11 @@ runeos.scene.Application.prototype.m_captureExports = function(previousGlobals) 
  * @private
  */
 runeos.scene.Application.prototype.m_startRegistered = function() {
-    if (!runeos.app || typeof runeos.app.bootstrap !== "function") {
-        throw new Error("Application bundle did not register a bootstrap function.");
-    }
+    var registration = this.m_bundleScope.getRegistration();
     this.m_highscoreSync = new runeos.sync.HighscoreSync(
         runeos.instance.config.sync.highscoresEnabled ? runeos.instance["highscoreProvider"] : null
     );
-    this.m_app = runeos.app.bootstrap(this.m_onStarted.bind(this));
+    this.m_app = registration.bootstrap(this.m_onStarted.bind(this));
     if (!this.m_app) throw new Error("Application bootstrap returned no instance.");
     this.m_idle.reset();
     if (this.m_showExitHint) {
@@ -861,26 +804,14 @@ runeos.scene.Application.prototype.m_fail = function(error) {
 };
 
 /**
- * Releases application registration, owned exports and unused Application display
- * state.
- * Existing globals or globals replaced by another owner are preserved.
+ * Releases the stopped bundle and disposes the scene.
  *
  * @returns {undefined}
  * @private
  */
 runeos.scene.Application.prototype.m_releaseApplication = function() {
-    if (this.m_resourceBase) this.m_resourceBase.dispose();
-    this.m_resourceBase = null;
-    for (var i = 0; i < this.m_exports.length; i++) {
-        var name = this.m_exports[i];
-        var descriptor = Object.getOwnPropertyDescriptor(window, name);
-        if (descriptor && descriptor.configurable && descriptor.value === this.m_namespace) {
-            delete window[name];
-        }
-    }
-    this.m_exports.length = 0;
-    if (runeos.app === this.m_namespace) runeos.app = null;
-    this.m_namespace = null;
+    if (this.m_bundleScope) this.m_bundleScope.dispose();
+    this.m_bundleScope = null;
     this.m_metadata = null;
     runeos.scene.Scene.prototype.dispose.call(this);
 };
