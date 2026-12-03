@@ -31,7 +31,27 @@ runeos.system.Startup = function() {
  */
 runeos.system.Startup.start = function(options) {
     options = options || {};
-    var environment = typeof window !== "undefined" && window.runeosEnvironment;
+    var environment = typeof window !== "undefined" ? window.runeosEnvironment || null : null;
+    var startup = runeos.system.Startup;
+    return startup.m_prepareOptions(options, environment).then(function(launchOptions) {
+        return startup.m_prepareServices(launchOptions, environment);
+    }).then(runeos.bootstrap);
+};
+
+//------------------------------------------------------------------------------
+// Private static methods
+//------------------------------------------------------------------------------
+
+/**
+ * Resolves the library roots and applies explicit overrides to file settings.
+ *
+ * @param {Object} options Bootstrap options.
+ * @param {?Object} environment Native bridge, if available.
+ *
+ * @returns {Promise.<Object>} Options for the runtime constructor.
+ * @private
+ */
+runeos.system.Startup.m_prepareOptions = function(options, environment) {
     var root = options.libraryRootUrl || (environment && environment.libraryRootUrl) || "../library/local/";
     var settingsRoot = options.libraryRootUrl || (environment && (environment["settingsRootUrl"] || environment.libraryRootUrl)) || "../library/";
     return runeos.system.Startup.m_loadConfig(settingsRoot).then(function(config) {
@@ -40,17 +60,27 @@ runeos.system.Startup.start = function(options) {
         Object.keys(options).forEach(function(key) { launchOptions[key] = options[key]; });
         launchOptions.libraryRootUrl = root;
         launchOptions.config = settings;
-        return runeos.system.Startup.m_prepareHighscores(launchOptions, environment).then(function() {
-            return runeos.system.Startup.m_prepareSync(launchOptions, environment);
-        }).then(function() {
-            return runeos.bootstrap(launchOptions);
-        });
+        return launchOptions;
     });
 };
 
-//------------------------------------------------------------------------------
-// Private static methods
-//------------------------------------------------------------------------------
+/**
+ * Prepares optional native providers in startup order.
+ *
+ * @param {Object} options Prepared runtime options.
+ * @param {?Object} environment Native bridge, if available.
+ *
+ * @returns {Promise.<Object>} Options with the available providers connected.
+ * @private
+ */
+runeos.system.Startup.m_prepareServices = function(options, environment) {
+    var startup = runeos.system.Startup;
+    return startup.m_prepareHighscores(options, environment).then(function() {
+        return startup.m_prepareSync(options, environment);
+    }).then(function() {
+        return options;
+    });
+};
 
 /**
  * Selects installed managed content using local state only. OS configuration
