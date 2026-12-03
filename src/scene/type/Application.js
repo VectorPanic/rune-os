@@ -556,16 +556,28 @@ runeos.scene.Application.prototype.m_prepareExit = function() {
     if (this.m_highscoreSync) this.m_highscoreSync.dispose();
     this.m_highscoreSync = null;
     this.m_idle.dispose();
+
     if (this.m_exitIndicator) this.m_exitIndicator.restore();
-    if (this.m_idleMessage) this.m_idleMessage.dispose();
-    this.m_idleMessage = null;
-    if (this.m_exitHint) this.m_exitHint.dispose();
-    this.m_exitHint = null;
+    this.m_disposeMessages();
+
     this.m_events.dispose();
     this.m_resetExitHolds();
     if (this.m_exitIndicator) this.m_exitIndicator.dispose();
     this.m_exitIndicator = null;
     this.m_files.dispose();
+};
+
+/**
+ * Disposes the inactivity warning and exit hint owned by the scene.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Application.prototype.m_disposeMessages = function() {
+    if (this.m_idleMessage) this.m_idleMessage.dispose();
+    this.m_idleMessage = null;
+    if (this.m_exitHint) this.m_exitHint.dispose();
+    this.m_exitHint = null;
 };
 
 /**
@@ -593,11 +605,11 @@ runeos.scene.Application.prototype.m_finishExit = function() {
     this.m_phase = runeos.scene.Application.Phase.STOPPED;
     var callbacks = this.m_onStopped;
     this.m_onStopped = [];
-    if (callbacks.length > 0) {
-        for (var i = 0; i < callbacks.length; i++) callbacks[i]();
-    } else {
+    if (callbacks.length === 0) {
         this.m_returnToScene(destination);
+        return;
     }
+    for (var i = 0; i < callbacks.length; i++) callbacks[i]();
 };
 
 /**
