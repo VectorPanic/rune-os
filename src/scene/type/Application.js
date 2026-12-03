@@ -381,11 +381,8 @@ runeos.scene.Application.prototype.init = function() {
 runeos.scene.Application.prototype.update = function(step) {
     if (this.m_isFinished()) return;
     if (this.m_exitIndicator) this.m_exitIndicator.restore();
-    if (this.m_idleMessage) this.m_idleMessage.restore();
-    if (this.m_exitHint) {
-        this.m_exitHint.restore();
-        this.m_exitHint.update(step, this.m_exitHold.getElapsed() > 0);
-    }
+    this.m_restoreMessages();
+    if (this.m_exitHint) this.m_exitHint.update(step, this.m_exitHold.getElapsed() > 0);
     if (this.m_gamepadFocused && this.m_exitHold.update(step)) {
         this.exit();
         return;
@@ -414,9 +411,10 @@ runeos.scene.Application.prototype.update = function(step) {
  * @ignore
  */
 runeos.scene.Application.prototype.render = function(canvas) {
-    if (((this.m_exitHint && this.m_exitHint.visible) || this.m_idleMessage) && this.m_exitIndicator) this.m_exitIndicator.restore();
-    if (this.m_idleMessage) this.m_idleMessage.restore();
-    if (this.m_exitHint) this.m_exitHint.restore();
+    if (this.m_exitIndicator && ((this.m_exitHint && this.m_exitHint.visible) || this.m_idleMessage)) {
+        this.m_exitIndicator.restore();
+    }
+    this.m_restoreMessages();
     if (this.m_isFinished()) return;
     if (this.m_showExitHint && this.m_app && this.m_exitHint) this.m_exitHint.render(canvas);
     if (this.m_idleMessage) this.m_idleMessage.render(canvas);
@@ -453,6 +451,17 @@ runeos.scene.Application.prototype.dispose = function(onDisposed) {
 //------------------------------------------------------------------------------
 // Private prototype methods
 //------------------------------------------------------------------------------
+
+/**
+ * Restores the canvas regions covered by the application messages.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Application.prototype.m_restoreMessages = function() {
+    if (this.m_idleMessage) this.m_idleMessage.restore();
+    if (this.m_exitHint) this.m_exitHint.restore();
+};
 
 /**
  * Attaches host input and focus listeners once for this application's lifetime.
