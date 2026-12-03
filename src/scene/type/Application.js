@@ -478,9 +478,7 @@ runeos.scene.Application.prototype.m_bindEvents = function() {
  * @private
  */
 runeos.scene.Application.prototype.m_onKeyDown = function(event) {
-    if (!this.m_isActive() || (event.key !== "Escape" && event.code !== "Escape" && event.keyCode !== 27)) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
+    if (!this.m_consumeEscape(event)) return;
     if (!this.m_gamepadFocused || event.repeat) return;
     this.m_exitHold.pressEscape();
 };
@@ -494,11 +492,26 @@ runeos.scene.Application.prototype.m_onKeyDown = function(event) {
  * @private
  */
 runeos.scene.Application.prototype.m_onKeyUp = function(event) {
-    if (!this.m_isActive() || (event.key !== "Escape" && event.code !== "Escape" && event.keyCode !== 27)) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
+    if (!this.m_consumeEscape(event)) return;
     this.m_exitHold.releaseEscape();
     this.m_updateExitIndicator();
+};
+
+/**
+ * Claims Escape for the active host scene before it reaches the game.
+ *
+ * @param {KeyboardEvent} event Host keyboard event.
+ *
+ * @returns {boolean} Whether the host consumed the event.
+ * @private
+ */
+runeos.scene.Application.prototype.m_consumeEscape = function(event) {
+    if (!this.m_isActive()) return false;
+    if (event.key !== "Escape" && event.code !== "Escape" && event.keyCode !== 27) return false;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return true;
 };
 
 /**
