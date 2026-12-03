@@ -214,22 +214,7 @@ runeos.scene.Boot.prototype.update = function(step) {
     if (this.m_phase !== "hold") return;
     if (typeof step === "number" && isFinite(step) && step > 0) this.m_hold += step;
     if (this.m_hold < this.m_config.holdMs || !this.m_ready) return;
-    this.m_phase = "fadeOut";
-    var scene = this;
-    this["tweens"].create({
-        target: this.m_logo,
-        args: {alpha: 0},
-        duration: this.m_config.fadeOutMs,
-        transition: runeos.tween.Sine.easeInOut,
-        onDispose: function() {
-            if (!scene.m_disposed && runeos.instance.scenes.current === scene) {
-                runeos.instance.scenes.swap(new runeos.scene.Launcher({
-                    booted: true,
-                    library: runeos.instance.library
-                }));
-            }
-        }
-    });
+    this.m_fadeOut();
 };
 
 /**
@@ -356,6 +341,40 @@ runeos.scene.Boot.prototype.m_fadeIn = function() {
             scene.m_hold = 0;
         }
     });
+};
+
+/**
+ * Fades out the logo once the hold and startup preparation are complete.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Boot.prototype.m_fadeOut = function() {
+    this.m_phase = "fadeOut";
+    this["tweens"].create({
+        target: this.m_logo,
+        args: {alpha: 0},
+        duration: this.m_config.fadeOutMs,
+        transition: runeos.tween.Sine.easeInOut,
+        onDispose: this.m_openLauncher.bind(this)
+    });
+};
+
+/**
+ * Opens the launcher if Boot still owns the active scene.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Boot.prototype.m_openLauncher = function() {
+    if (this.m_disposed) return;
+    var os = runeos.instance;
+    if (os.scenes.current !== this) return;
+
+    os.scenes.swap(new runeos.scene.Launcher({
+        booted: true,
+        library: os.library
+    }));
 };
 
 /**
