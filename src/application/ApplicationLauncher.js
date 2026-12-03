@@ -374,15 +374,30 @@ runeos.application.ApplicationLauncher.prototype.m_begin = function(request, gen
  * @private
  */
 runeos.application.ApplicationLauncher.prototype.m_prepare = function(request, generation) {
-    var launcher = this;
     Promise.resolve().then(function() {
-        if (!launcher.m_acceptResult(request, generation)) return null;
-        return request.kind === "screensaver" ? request.library.prepareScreensaver(request.id) : request.library.prepareGame(request.id);
-    }).then(function(source) {
-        if (launcher.m_acceptResult(request, generation)) launcher.m_start(source, request);
-    }).catch(function(error) {
-        if (launcher.m_isCurrentRequest(request, generation)) launcher.m_fail(error, request);
-    });
+        if (this.m_canContinuePreparation(request, generation)) {
+            return this.m_prepareContent(request);
+        }
+        return null;
+    }.bind(this)).then(function(source) {
+        if (this.m_canContinuePreparation(request, generation)) this.m_start(source, request);
+    }.bind(this)).catch(function(error) {
+        if (this.m_isCurrentRequest(request, generation)) this.m_fail(error, request);
+    }.bind(this));
+};
+
+/**
+ * Selects the library operation for the requested application type.
+ *
+ * @param {Object} request Accepted library request.
+ *
+ * @returns {!Promise<string>} Prepared bundle URL.
+ * @private
+ */
+runeos.application.ApplicationLauncher.prototype.m_prepareContent = function(request) {
+    var library = request.library;
+    return request.kind === "screensaver" ?
+        library.prepareScreensaver(request.id) : library.prepareGame(request.id);
 };
 
 /**
@@ -399,7 +414,8 @@ runeos.application.ApplicationLauncher.prototype.m_isCurrentRequest = function(r
 };
 
 /**
- * Checks generation, request identity and ownership before asynchronous effects.
+ * Continues only while the same request is preparing in the owning scene.
+ * Cancels preparation if the owning scene has been replaced.
  *
  * @param {Object} request Request producing a result.
  * @param {number} generation Captured generation.
@@ -407,7 +423,7 @@ runeos.application.ApplicationLauncher.prototype.m_isCurrentRequest = function(r
  * @returns {boolean}
  * @private
  */
-runeos.application.ApplicationLauncher.prototype.m_acceptResult = function(request, generation) {
+runeos.application.ApplicationLauncher.prototype.m_canContinuePreparation = function(request, generation) {
     if (!this.m_isCurrentRequest(request, generation) || !this["preparing"]) return false;
     if (request.scenes.current === this.m_returnScene) return true;
     this.cancel();
