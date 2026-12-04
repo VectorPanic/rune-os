@@ -260,12 +260,7 @@ runeos.catalog.GameRegistry.prototype.clear = function() {
  * @private
  */
 runeos.catalog.GameRegistry.prototype.m_validateGame = function(game, modifiers) {
-    runeos.catalog.GameRegistry.getStage(game);
-    if (game.version !== undefined &&
-        (typeof game.version !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,49}$/.test(game.version))) {
-        throw Error("Invalid version");
-    }
-    if (runeos.catalog.GameRegistry.getType(game) === "screensaver") throw Error("Use screensaver metadata for screensavers");
+    this.m_validateRelease(game);
     runeos.util.Validation.validateText(game.name, "name");
     runeos.util.Validation.validatePath(game.image, "image");
     runeos.util.Validation.validatePath(game.binary, "binary");
@@ -274,6 +269,25 @@ runeos.catalog.GameRegistry.prototype.m_validateGame = function(game, modifiers)
     if (game.input !== undefined) runeos.catalog.GameRegistry.validateInput(game.input);
     runeos.util.Validation.validateRequiredFiles(game.requiredFiles);
     this.m_validatePlayers(game);
+};
+
+/**
+ * Validates version and stage metadata and ensures the entry belongs in the game registry.
+ *
+ * @param {runeos.catalog.GameRegistry.Definition} game Candidate game definition.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.catalog.GameRegistry.prototype.m_validateRelease = function(game) {
+    runeos.catalog.GameRegistry.getStage(game);
+    if (game.version !== undefined &&
+        (typeof game.version !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,49}$/.test(game.version))) {
+        throw Error("Invalid version");
+    }
+    if (runeos.catalog.GameRegistry.getType(game) === "screensaver") {
+        throw Error("Use screensaver metadata for screensavers");
+    }
 };
 
 /**
