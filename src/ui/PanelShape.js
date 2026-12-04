@@ -66,15 +66,37 @@ runeos.ui.PanelShape.trace = function(context, x, y, width, height, cornerRadius
  */
 runeos.ui.PanelShape.draw = function(context, x, y, width, height, backgroundColor, borderColor, opacity) {
     if (width <= 1 || height <= 1) return;
-    var alpha = context.globalAlpha;
     context.save();
-    runeos.ui.PanelShape.trace(context, x + 0.5, y + 0.5, width - 1, height - 1);
+    try {
+        runeos.ui.PanelShape.trace(context, x + 0.5, y + 0.5, width - 1, height - 1);
+        runeos.ui.PanelShape.m_paint(context, backgroundColor, borderColor, opacity === undefined ? 1 : opacity);
+    } finally {
+        context.restore();
+    }
+};
+
+//------------------------------------------------------------------------------
+// Private static methods
+//------------------------------------------------------------------------------
+
+/**
+ * Fills and outlines the current panel path. Only the fill uses panel opacity.
+ *
+ * @param {CanvasRenderingContext2D} context Destination drawing context.
+ * @param {string} backgroundColor Surface color.
+ * @param {string} borderColor Outline color.
+ * @param {number} opacity Surface opacity relative to the caller's opacity.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.PanelShape.m_paint = function(context, backgroundColor, borderColor, opacity) {
+    var alpha = context.globalAlpha;
     context.fillStyle = backgroundColor;
-    context.globalAlpha = alpha * (opacity === undefined ? 1 : opacity);
+    context.globalAlpha = alpha * opacity;
     context.fill();
     context.globalAlpha = alpha;
     context.lineWidth = 1;
     context.strokeStyle = borderColor;
     context.stroke();
-    context.restore();
 };
