@@ -237,20 +237,12 @@ runeos.scene.Launcher = function(options) {
     this.m_categoryGlitch = this.m_config.glitch ? new runeos.launcher.CategoryGlitch() : null;
 
     /**
-     * Lazily created, nonblocking error notification.
+     * Owns the launcher's temporary and persistent messages.
      *
-     * @type {runeos.ui.Notification}
+     * @type {runeos.launcher.LauncherMessages}
      * @private
      */
-    this.m_notification = null;
-
-    /**
-     * Persistent empty-library guidance, independent of temporary errors.
-     *
-     * @type {runeos.ui.Notification}
-     * @private
-     */
-    this.m_emptyNotification = null;
+    this.m_messages = null;
 
     /**
      * Whether catalog loading has completed with a usable document.
@@ -389,7 +381,7 @@ Object.defineProperty(runeos.scene.Launcher.prototype, "launchIndicator", {
      * @ignore
      */
     get : function() {
-        return this.m_launcher.request && !this.m_launcher["automatic"] ? this.m_notification : null;
+        return this.m_launcher.request && !this.m_launcher["automatic"] ? this.m_messages.getNotification() : null;
     }
 });
 
@@ -495,7 +487,7 @@ runeos.scene.Launcher.prototype.applyCatalog = function(catalog) {
  */
 runeos.scene.Launcher.prototype.showError = function(message) {
     if (this.m_disposed) return;
-    this.m_showMessage(message, {status: "error"});
+    this.m_messages.show(message, {status: "error"});
 };
 
 /**
@@ -543,7 +535,7 @@ runeos.scene.Launcher.prototype.init = function(previousScene) {
     if (this.m_categoryGlitch) this.m_categoryGlitch.reset();
     this.m_background.start();
     this.m_launcher.resume();
-    if (this.m_notification) this.m_notification.hide();
+    this.m_messages.hide();
     var returningFromApplication = previousScene instanceof runeos.scene.Application;
     if (returningFromApplication) this.m_feedbackSounds.queueStop();
     this.m_feedbackSounds.load(runeos.instance && this.sounds || null);
@@ -870,7 +862,7 @@ runeos.scene.Launcher.prototype.m_leaveImmediately = function(onStopped) {
  * @private
  */
 runeos.scene.Launcher.prototype.m_leaveWithFade = function(onStopped) {
-    if (this.m_notification && !this.m_launcher.request) this.m_notification.hide();
+    if (!this.m_launcher.request) this.m_messages.hide();
     this.m_feedbackSounds.cancelStop();
     if (this.m_leaveFinished) {
         onStopped();
@@ -968,9 +960,9 @@ runeos.scene.Launcher.prototype.m_refreshLibrary = function(force) {
 runeos.scene.Launcher.prototype.m_requestSync = function(sync) {
     if (this.m_manualSync) return;
     this.m_manualSync = true;
-    if (this.m_emptyNotification) this.m_emptyNotification.hide();
+    this.m_messages.hideEmpty();
     sync.request();
-    this.m_showMessage(runeos.system.Config.getGroup("notifications").syncingLibrary, {
+    this.m_messages.show(runeos.system.Config.getGroup("notifications").syncingLibrary, {
         persistent: true,
         status: "progress"
     });
@@ -1029,11 +1021,11 @@ runeos.scene.Launcher.prototype.m_updateSyncMessage = function() {
     var status = this.m_libraryStatus.manual(sync, runeos.system.Config.getGroup("notifications"));
     this.m_manualSync = status.pending;
     if (!status.message || (!status.pending && this.m_isLibraryEmpty())) {
-        if (this.m_notification) this.m_notification.hide();
+        this.m_messages.hide();
         return;
     }
-    if (!status.pending || !this.m_notification || !this.m_notification.visible || !this.m_notification.matches(status.message, status.status)) {
-        this.m_showMessage(status.message, {persistent: status.persistent, status: status.status});
+    if (!status.pending || !this.m_messages.isShowing(status.message, status.status)) {
+        this.m_messages.show(status.message, {persistent: status.persistent, status: status.status});
     }
 };
 
@@ -1134,43 +1126,6 @@ runeos.scene.Launcher.prototype.m_clearStartupOverlay = function() {
 };
 
 /**
- * Constructs the reusable notification only when a message is needed.
- *
- * @returns {undefined}
- * @private
- */
-runeos.scene.Launcher.prototype.m_constructNotification = function() {
-    this.m_notification = new runeos.ui.Notification({
-        width: this.m_tilemaps.width,
-        height: this.m_tilemaps.height,
-        textConfig: this.m_textConfig
-    });
-};
-
-/**
- * Constructs persistent guidance using the shared canvas notification component.
- * Temporary errors and inactivity shading remain above this message.
- *
- * @returns {undefined}
- * @private
- */
-runeos.scene.Launcher.prototype.m_constructEmptyNotification = function() {
-    this.m_emptyNotification = new runeos.ui.Notification({
-        width: this.m_tilemaps.width,
-        height: this.m_tilemaps.height,
-        textConfig: this.m_textConfig,
-        config: {maxWidthPx: this.m_tilemaps.width}
-    });
-    this["stage"].addChild(this.m_emptyNotification);
-    if (this.m_notification) {
-        this["stage"].removeChild(this.m_notification);
-        this["stage"].addChild(this.m_notification);
-    }
-    this["stage"].removeChild(this.m_screenDimmer);
-    this["stage"].addChild(this.m_screenDimmer);
-};
-
-/**
  * Checks whether a loaded catalog has no selectable games.
  *
  * @returns {boolean} Whether the library is empty.
@@ -1191,13 +1146,11 @@ runeos.scene.Launcher.prototype.m_updateEmptyLibraryMessage = function() {
     var empty = this.m_isLibraryEmpty();
     this.m_background.showGrid = empty;
     if (!empty || this.m_manualSync) {
-        if (this.m_emptyNotification) this.m_emptyNotification.hide();
+        this.m_messages.hideEmpty();
         return;
     }
     var notice = this.m_getEmptyLibraryNotice();
-    if (!this.m_emptyNotification) this.m_constructEmptyNotification();
-    if (this.m_emptyNotification.visible && this.m_emptyNotification.matches(notice.message, notice.status)) return;
-    this.m_emptyNotification.show(notice.message, {persistent: true, status: notice.status});
+    this.m_messages.showEmpty(notice.message, notice.status);
 };
 
 /**
@@ -1216,24 +1169,6 @@ runeos.scene.Launcher.prototype.m_getEmptyLibraryNotice = function() {
     );
 };
 
-
-/**
- * Reuses the status component and places it above the scene content.
- *
- * @param {string} message User-facing status.
- * @param {runeos.ui.Notification.Options} [options] Notification status and timing options.
- *
- * @returns {undefined}
- * @private
- */
-runeos.scene.Launcher.prototype.m_showMessage = function(message, options) {
-    if (!this.m_notification) this.m_constructNotification();
-    this["stage"].removeChild(this.m_notification);
-    this["stage"].addChild(this.m_notification);
-    this["stage"].removeChild(this.m_screenDimmer);
-    this["stage"].addChild(this.m_screenDimmer);
-    this.m_notification.show(message, options);
-};
 
 /**
  * Constructs the display objects owned by this instance.
@@ -1267,6 +1202,9 @@ runeos.scene.Launcher.prototype.m_constructContent = function(options) {
         duration: this.m_config.idleFadeMs
     });
     this["stage"].addChild(this.m_screenDimmer);
+    this.m_messages = new runeos.launcher.LauncherMessages(
+        this["stage"], this.m_tilemaps, this.m_screenDimmer, this.m_textConfig
+    );
 
     // Reserve header space without clipping the scrolling viewport.
     this.m_tilemaps.contentTop = this.m_categoryHeader.height + this.m_config.headerGapPx;
@@ -1340,7 +1278,7 @@ runeos.scene.Launcher.prototype.m_onLaunchChange = function(state, request, erro
     if (state === "accepted" && request.kind !== "screensaver") {
         this.m_idle.reset();
         var messages = runeos.system.Config.getGroup("notifications");
-        this.m_showMessage(messages.starting, {
+        this.m_messages.show(messages.starting, {
             delayMs: messages.startDelayMs,
             persistent: true,
             status: "progress"
@@ -1349,7 +1287,7 @@ runeos.scene.Launcher.prototype.m_onLaunchChange = function(state, request, erro
         this.m_feedbackSounds.playStart();
     } else if (state === "cancelled") {
         this.m_idle.reset();
-        if (this.m_notification) this.m_notification.hide();
+        this.m_messages.hide();
     } else if (state === "failed") {
         this.m_showLaunchError(request, error);
     }
