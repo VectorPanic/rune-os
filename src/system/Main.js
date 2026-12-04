@@ -332,7 +332,7 @@ runeos.system.Main.prototype.render = function() {
  */
 runeos.system.Main.prototype.m_renderSceneStage = function(scene) {
     var loadingStage = scene && scene.loadingStage;
-    if (scene && (scene.renderToScreen || loadingStage)) {
+    if (loadingStage || this.m_ownsSceneOutput(scene)) {
         if (!this.m_renderingOS) {
             this.m_screen.restore();
         }
@@ -470,7 +470,7 @@ runeos.system.Main.prototype.m_tick = function(timestamp) {
  */
 runeos.system.Main.prototype.m_updateScene = function(step) {
     var scene = this.m_scenes["current"];
-    if (scene && scene.renderToScreen && scene.tweens) {
+    if (this.m_ownsSceneOutput(scene) && scene.tweens) {
         scene.tweens.update(step);
     }
 
@@ -496,6 +496,18 @@ runeos.system.Main.prototype.m_constructInputs = function() {
 };
 
 /**
+ * Checks whether the scene uses OS drawing, timing and controls.
+ *
+ * @param {?runeos.scene.Scene} scene Current scene.
+ *
+ * @returns {boolean}
+ * @private
+ */
+runeos.system.Main.prototype.m_ownsSceneOutput = function(scene) {
+    return Boolean(scene && scene.renderToScreen);
+};
+
+/**
  * Enables OS input and audio while an OS scene owns the display.
  *
  * @returns {undefined}
@@ -503,7 +515,7 @@ runeos.system.Main.prototype.m_constructInputs = function() {
  */
 runeos.system.Main.prototype.m_syncSceneControls = function() {
     var scene = this.m_scenes["current"];
-    var enabled = Boolean(scene && scene.renderToScreen);
+    var enabled = this.m_ownsSceneOutput(scene);
     this.m_inputs["keyboard"].enabled = enabled;
     if (this.m_inputs.gamepads) this.m_inputs.gamepads.enabled = enabled;
     if (this.m_sounds) this.m_sounds.enabled = enabled;
