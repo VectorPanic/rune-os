@@ -36,15 +36,16 @@ runeos.system.Main = function(options) {
     this.m_config = options.config instanceof runeos.system.Config ? options.config : new runeos.system.Config(options.config);
 
     /**
-     * Content source shared by Boot and Launcher.
+     * Owns the active library and manages synchronized replacements.
      *
-     * @type {runeos.library.Library}
+     * @type {runeos.sync.LibraryHandoff}
      * @private
      */
-    this.m_library = options.library || new runeos.library.LocalLibrary({
-        config: this.m_config.loading,
-        rootUrl: options.libraryRootUrl || (window.runeosEnvironment && window.runeosEnvironment.libraryRootUrl) || "../library/local/"
-    });
+    this.m_libraryHandoff = new runeos.sync.LibraryHandoff(
+        options.library || new runeos.library.LocalLibrary({
+            config: this.m_config.loading,
+            rootUrl: options.libraryRootUrl || (window.runeosEnvironment && window.runeosEnvironment.libraryRootUrl) || "../library/local/"
+        }), options.syncProvider || null, this.m_config);
 
     /**
      * Camera rendering the active OS stage.
@@ -61,38 +62,6 @@ runeos.system.Main = function(options) {
      * @private
      */
     this.m_screenFade = null;
-
-    /**
-     * Optional background synchronization; absent without an injected provider.
-     *
-     * @type {runeos.sync.LibrarySync}
-     * @private
-     */
-    this.m_librarySync = null;
-
-    /**
-     * Committed local catalog waiting for a quiet Launcher frame.
-     *
-     * @type {Object}
-     * @private
-     */
-    this.m_syncedCatalog = null;
-
-    /**
-     * Fully loaded managed provider waiting for a quiet UI handoff.
-     *
-     * @type {runeos.library.Library}
-     * @private
-     */
-    this.m_syncedLibrary = null;
-
-    /**
-     * Optional API/installation adapter supplied at bootstrap.
-     *
-     * @type {runeos.sync.SyncProvider}
-     * @private
-     */
-    this.m_syncProvider = options.syncProvider || null;
 
     /**
      * Optional provider for on-demand highscore synchronization.
@@ -215,7 +184,7 @@ Object.defineProperty(runeos.system.Main.prototype, "library", {
      * @ignore
      */
     get : function() {
-        return this.m_library;
+        return this.m_libraryHandoff.getLibrary();
     }
 });
 
@@ -310,7 +279,7 @@ Object.defineProperty(runeos.system.Main.prototype, "librarySync", {
      * @ignore
      */
     get : function() {
-        return this.m_librarySync;
+        return this.m_libraryHandoff.getSync();
     }
 });
 
@@ -383,7 +352,6 @@ runeos.system.Main.prototype.m_renderSceneStage = function(scene) {
  */
 runeos.system.Main.prototype.m_construct = function() {
     runeos.instance = this;
-    this.m_constructLibrarySync();
     this.m_waitForDocument();
 };
 
@@ -415,96 +383,6 @@ runeos.system.Main.prototype.m_startRuntime = function() {
     this.m_constructScenes();
     this.m_constructCamera();
     this.m_constructTime();
-};
-
-/**
- * Connects an optional provider without adding any work to Boot's readiness gate.
- *
- * @returns {undefined}
- * @private
- */
-runeos.system.Main.prototype.m_constructLibrarySync = function() {
-    if (!this.m_syncProvider) return;
-    var main = this;
-    this.m_librarySync = new runeos.sync.LibrarySync({
-        config: this.config.sync,
-        provider: this.m_syncProvider,
-        onPublished: function() { return main.m_reloadPublishedLibrary(); }
-    });
-};
-
-/**
- * Reloads a committed root as one candidate. Existing content stays usable
- * until games, categories, tags and independent screensavers are all ready.
- *
- * @returns {Promise} Candidate readiness or retryable local reload failure.
- * @private
- */
-runeos.system.Main.prototype.m_reloadPublishedLibrary = function() {
-    var root = typeof this.m_syncProvider.getRootUrl === "function" ? this.m_syncProvider.getRootUrl() : null;
-    var library = root ? new runeos.library.LocalLibrary({rootUrl: root, config: this.config.loading}) : this.library;
-    var main = this;
-    var savers = typeof library.loadScreensavers === "function" ? library.loadScreensavers(true) : Promise.resolve();
-    return Promise.all([library.loadCatalog(true), savers]).then(function(catalogs) {
-        if (root) {
-            if (main.m_syncedLibrary) main.m_syncedLibrary.dispose();
-            main.m_syncedLibrary = library;
-        }
-        main.m_syncedCatalog = catalogs[0];
-    }).catch(function(error) {
-        if (root) library.dispose();
-        throw error;
-    });
-};
-
-/**
- * Prepares content during play and applies committed content only in a quiet Launcher.
- *
- * @param {number} step Elapsed milliseconds.
- *
- * @returns {undefined}
- * @private
- */
-runeos.system.Main.prototype.m_syncLibrary = function(step) {
-    if (!this.m_librarySync) return;
-    var scene = this.m_scenes["current"];
-    var activity = scene instanceof runeos.scene.Launcher ? scene["activity"] : null;
-    var focused = activity ? activity.focused : !document.hidden &&
-        (typeof document.hasFocus !== "function" || document.hasFocus());
-    var allowed = !!activity && focused && scene.syncAllowed;
-    var background = focused && (scene instanceof runeos.scene.Application ||
-        (scene instanceof runeos.scene.Launcher && !allowed));
-    if (background) {
-        this.m_librarySync.prepareInBackground(step);
-    } else if (allowed) {
-        this.m_librarySync.updateInLauncher(step, activity.active);
-    } else {
-        this.m_librarySync.pause();
-    }
-    if (scene instanceof runeos.scene.Launcher && allowed && this.m_librarySync.quiet && this.m_syncedCatalog) {
-        this.m_applyLibrary(scene);
-    }
-};
-
-/**
- * Applies the prepared library and catalog before releasing the previous library.
- * Called only when Launcher is quiet and a complete catalog is ready.
- *
- * @param {runeos.scene.Launcher} scene Launcher receiving the prepared content.
- *
- * @returns {undefined}
- * @private
- */
-runeos.system.Main.prototype.m_applyLibrary = function(scene) {
-    var previous = this.m_library;
-    if (this.m_syncedLibrary) {
-        this.m_library = this.m_syncedLibrary;
-        this.m_syncedLibrary = null;
-        scene.setLibrary(this.m_library);
-    }
-    scene.applyCatalog(this.m_syncedCatalog);
-    this.m_syncedCatalog = null;
-    if (previous !== this.m_library) previous.dispose();
 };
 
 /**
@@ -577,7 +455,7 @@ runeos.system.Main.prototype.m_tick = function(timestamp) {
         this.m_screenFade.update(step);
     }
     this.m_updateScene(step);
-    this.m_syncLibrary(step);
+    this.m_libraryHandoff.update(step, this.m_scenes["current"]);
     this.render();
     window.requestAnimationFrame(this.m_tick);
 };

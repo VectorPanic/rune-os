@@ -122,6 +122,7 @@ google-closure-compiler \
 --js "./../../src/sync/HighscoreApiProvider.js" \
 --js "./../../src/sync/ApiSyncProvider.js" \
 --js "./../../src/sync/LibrarySync.js" \
+--js "./../../src/sync/LibraryHandoff.js" \
 --js "./../../src/system/Main.js" \
 --js "./../../src/system/Startup.js" \
 --js "./../../src/scope/Alias.js" \
