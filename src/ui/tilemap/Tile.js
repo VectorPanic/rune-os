@@ -563,12 +563,7 @@ runeos.ui.tilemap.Tile.prototype.m_drawFocusOutline = function() {
  * @private
  */
 runeos.ui.tilemap.Tile.prototype.m_construct = function(options) {
-    if (this.priority !== 0 && this.priority !== 1 && this.priority !== 2) {
-        throw new RangeError("Tile priority must be 0, 1 or 2.");
-    }
-    if (this.normalIcon !== 0 && this.normalIcon !== 1) {
-        throw new RangeError("Normal icon must be 0 or 1.");
-    }
+    this.m_validateIconOptions();
 
     this.width = this.m_config.sizePx;
     this.height = this.m_config.sizePx;
@@ -579,6 +574,22 @@ runeos.ui.tilemap.Tile.prototype.m_construct = function(options) {
     this.m_syncLabels();
     this.m_labels.refresh();
     if (options.imageUrl) this.imageUrl = options.imageUrl;
+};
+
+/**
+ * Validates the priority and normal icon indices before creating the atlas.
+ *
+ * @returns {undefined}
+ * @throws {RangeError} If either option is outside its supported range.
+ * @private
+ */
+runeos.ui.tilemap.Tile.prototype.m_validateIconOptions = function() {
+    if (this.priority !== 0 && this.priority !== 1 && this.priority !== 2) {
+        throw new RangeError("Tile priority must be 0, 1 or 2.");
+    }
+    if (this.normalIcon !== 0 && this.normalIcon !== 1) {
+        throw new RangeError("Normal icon must be 0 or 1.");
+    }
 };
 
 /**
