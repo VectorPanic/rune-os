@@ -223,12 +223,27 @@ runeos.ui.CategoryPicker.prototype.m_drawContent = function(context, left, top, 
         this.m_drawRow(context, this.m_first + i, left + padding, top + 60 + i * rowHeight, width - 2 * padding);
     }
 
-    var bottom = top + 84 + rows * rowHeight;
+    this.m_drawFooter(context, left, top + 84 + rows * rowHeight, width);
+};
+
+/**
+ * Draws the keyboard guidance and current category position.
+ *
+ * @param {CanvasRenderingContext2D} context Destination context.
+ * @param {number} left Panel left in logical pixels.
+ * @param {number} y Footer baseline in logical pixels.
+ * @param {number} width Panel width in logical pixels.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.CategoryPicker.prototype.m_drawFooter = function(context, left, y, width) {
+    var padding = runeos.system.Config.SYSTEM_PANEL_PADDING;
     context.font = runeos.text.Typography.DETAIL;
     context.fillStyle = this.m_style.headerMutedColor;
-    context.fillText("↑ ↓ Browse   ← → Page   Enter Choose   Esc Close", left + padding, bottom, width - 125);
+    context.fillText("↑ ↓ Browse   ← → Page   Enter Choose   Esc Close", left + padding, y, width - 125);
     context.textAlign = "right";
-    context.fillText((this.m_index + 1) + " of " + this.m_maps.length, left + width - padding, bottom);
+    context.fillText((this.m_index + 1) + " of " + this.m_maps.length, left + width - padding, y);
 };
 
 /**
