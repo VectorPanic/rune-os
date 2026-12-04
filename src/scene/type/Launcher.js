@@ -591,9 +591,10 @@ runeos.scene.Launcher.prototype.init = function(previousScene) {
     this.m_background.start();
     this.m_launcher.resume();
     if (this.m_notification) this.m_notification.hide();
-    if (previousScene instanceof runeos.scene.Application) this.m_stopSoundPending = true;
+    var returningFromApplication = previousScene instanceof runeos.scene.Application;
+    if (returningFromApplication) this.m_stopSoundPending = true;
     this.m_constructSounds();
-    this.m_resumeCatalog(previousScene);
+    this.m_resumeCatalog(previousScene instanceof runeos.scene.Screensaver, returningFromApplication);
 };
 
 /**
@@ -810,18 +811,19 @@ runeos.scene.Launcher.prototype.m_construct = function(options) {
 /**
  * Restores catalog presentation after returning from another scene.
  *
- * @param {runeos.scene.Scene} [previousScene] Scene that just left.
+ * @param {boolean} returningFromScreensaver Whether to rotate tile sizes.
+ * @param {boolean} returningFromApplication Whether to refresh after a hosted application.
  *
  * @returns {undefined}
  * @private
  */
-runeos.scene.Launcher.prototype.m_resumeCatalog = function(previousScene) {
+runeos.scene.Launcher.prototype.m_resumeCatalog = function(returningFromScreensaver, returningFromApplication) {
     if (this.catalog) {
-        if (previousScene instanceof runeos.scene.Screensaver) this.catalog.rotateTileSizes();
-        else if (previousScene instanceof runeos.scene.Application) this.catalog.refresh();
+        if (returningFromScreensaver) this.catalog.rotateTileSizes();
+        else if (returningFromApplication) this.catalog.refresh();
     }
     this.m_loadCatalog();
-    if (this.m_libraryRefresh.watching && (previousScene instanceof runeos.scene.Application)) this.m_refreshLibrary(false);
+    if (this.m_libraryRefresh.watching && returningFromApplication) this.m_refreshLibrary(false);
     else this.m_reveal();
 };
 
