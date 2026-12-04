@@ -152,19 +152,30 @@ runeos.sync.LibraryHandoff.prototype.m_constructLibrarySync = function() {
  */
 runeos.sync.LibraryHandoff.prototype.m_reloadPublishedLibrary = function() {
     var root = typeof this.m_syncProvider.getRootUrl === "function" ? this.m_syncProvider.getRootUrl() : null;
-    var library = root ? new runeos.library.LocalLibrary({rootUrl: root, config: this.m_config.loading}) : this.library;
+    var library = root ? new runeos.library.LocalLibrary({rootUrl: root, config: this.m_config.loading}) : this.getLibrary();
     var handoff = this;
     var savers = typeof library.loadScreensavers === "function" ? library.loadScreensavers(true) : Promise.resolve();
     return Promise.all([library.loadCatalog(true), savers]).then(function(catalogs) {
-        if (root) {
-            if (handoff.m_syncedLibrary) handoff.m_syncedLibrary.dispose();
-            handoff.m_syncedLibrary = library;
-        }
-        handoff.m_syncedCatalog = catalogs[0];
+        handoff.m_stageCatalog(root ? library : null, catalogs[0]);
     }).catch(function(error) {
         if (root) library.dispose();
         throw error;
     });
+};
+
+/**
+ * Keeps the prepared catalog paired with its replacement library, if any.
+ *
+ * @param {?runeos.library.Library} library Replacement library, or null when reusing the active one.
+ * @param {Object} catalog Prepared catalog.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.sync.LibraryHandoff.prototype.m_stageCatalog = function(library, catalog) {
+    if (this.m_syncedLibrary) this.m_syncedLibrary.dispose();
+    this.m_syncedLibrary = library;
+    this.m_syncedCatalog = catalog;
 };
 
 /**
