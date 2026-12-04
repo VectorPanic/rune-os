@@ -515,8 +515,18 @@ runeos.ui.tilemap.TileLabels.prototype.m_placeBadge = function(field, label, x, 
     var width = field.width + padding * 2;
     field.visible = Boolean(label) && x + width <= right;
     field.x = x + padding;
-    field.y = top + Math.floor(padding / 2);
+    field.y = top + this.m_getBadgeVerticalPadding();
     return field.visible ? x + width + this.m_config.labelGapPx + 2 : x;
+};
+
+/**
+ * Returns the vertical inset shared by badge layout and drawing.
+ *
+ * @returns {number} Padding per edge in logical pixels.
+ * @private
+ */
+runeos.ui.tilemap.TileLabels.prototype.m_getBadgeVerticalPadding = function() {
+    return Math.floor(this.m_config.stagePaddingPx / 2);
 };
 
 /**
@@ -732,7 +742,7 @@ runeos.ui.tilemap.TileLabels.prototype.m_drawBadge = function(context, field) {
     if (!field.visible || field.alpha <= 0) return;
 
     var padding = this.m_config.stagePaddingPx;
-    var vertical = Math.floor(padding / 2);
+    var vertical = this.m_getBadgeVerticalPadding();
     var height = field.height + vertical * 2;
     var width = field.width + padding * 2;
     var x = field.x - padding;
