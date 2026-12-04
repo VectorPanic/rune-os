@@ -472,19 +472,32 @@ runeos.ui.Notification.prototype.m_measureLines = function(width, canvas) {
     context.save();
     try {
         context.font = field.font;
-        var lines = [];
-        var paragraphs = this.m_message.split(/\r\n?|\n/);
-        for (var i = 0; i < paragraphs.length; i++) {
-            this.m_wrapParagraph(paragraphs[i], width, context, lines);
-        }
-        var widest = 0;
-        for (var j = 0; j < lines.length; j++) {
-            widest = Math.max(widest, context.measureText(lines[j]).width);
-        }
-        return {lines: lines, width: widest};
+        return this.m_layoutText(context, width);
     } finally {
         context.restore();
     }
+};
+
+/**
+ * Wraps the message and measures its widest resulting line.
+ *
+ * @param {CanvasRenderingContext2D} context Measurement context with the line font.
+ * @param {number} width Available text width.
+ *
+ * @returns {{lines: !Array.<string>, width: number}}
+ * @private
+ */
+runeos.ui.Notification.prototype.m_layoutText = function(context, width) {
+    var lines = [];
+    var paragraphs = this.m_message.split(/\r\n?|\n/);
+    for (var i = 0; i < paragraphs.length; i++) {
+        this.m_wrapParagraph(paragraphs[i], width, context, lines);
+    }
+    var widest = 0;
+    for (var j = 0; j < lines.length; j++) {
+        widest = Math.max(widest, context.measureText(lines[j]).width);
+    }
+    return {lines: lines, width: widest};
 };
 
 /**
