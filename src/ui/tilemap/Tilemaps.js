@@ -790,19 +790,35 @@ runeos.ui.tilemap.Tilemaps.prototype.m_renderTilemapContents = function(map, can
         if (child !== tile) canvas.renderDisplayObject(child, x, y);
     }
     if (!tile) return;
-    if (tile.selected && tile.visible && tile.alpha > 0) {
-        var bounds = tile.getRenderBounds(this.m_shadowBounds, x, y);
-        var context = canvas["context"];
-        context.save();
-        try {
-            context.globalAlpha *= tile.alpha * this.m_tileConfig.shadowOpacity;
-            context.fillStyle = "#000000";
-            context.fillRect(bounds.x + this.m_tileConfig.shadowOffsetXPx, bounds.y + this.m_tileConfig.shadowOffsetYPx, bounds.width, bounds.height);
-        } finally {
-            context.restore();
-        }
-    }
+    this.m_renderTileShadow(tile, canvas, x, y);
     canvas.renderDisplayObject(tile, x, y);
+};
+
+/**
+ * Draws the selected tile's shadow beneath the tile itself.
+ *
+ * @param {runeos.ui.tilemap.Tile} tile Tile drawn above its neighbors.
+ * @param {runeos.display.Canvas} canvas Destination pixel buffer.
+ * @param {number} x Group horizontal translation.
+ * @param {number} y Group vertical translation.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.tilemap.Tilemaps.prototype.m_renderTileShadow = function(tile, canvas, x, y) {
+    if (!(tile.selected && tile.visible && tile.alpha > 0)) return;
+
+    var bounds = tile.getRenderBounds(this.m_shadowBounds, x, y);
+    var context = canvas["context"];
+    context.save();
+    try {
+        context.globalAlpha *= tile.alpha * this.m_tileConfig.shadowOpacity;
+        context.fillStyle = "#000000";
+        context.fillRect(bounds.x + this.m_tileConfig.shadowOffsetXPx,
+            bounds.y + this.m_tileConfig.shadowOffsetYPx, bounds.width, bounds.height);
+    } finally {
+        context.restore();
+    }
 };
 
 /**
