@@ -189,8 +189,7 @@ runeos.ui.BootLogo.prototype.dispose = function() {
     this.m_disposed = true;
     this.m_onReady = null;
     this.m_clearLoading();
-    if (this.m_image) this.m_image.src = "";
-    this.m_image = null;
+    this.m_releaseImage();
     runeos.display.DisplayObject.prototype.dispose.call(this);
 };
 
@@ -212,8 +211,7 @@ runeos.ui.BootLogo.prototype.m_finish = function(loaded) {
     this.m_clearLoading();
     if (!loaded) {
         console.warn("Boot: could not load the Rune OS logo.");
-        this.m_image.src = "";
-        this.m_image = null;
+        this.m_releaseImage();
     }
     var onReady = this.m_onReady;
     this.m_onReady = null;
@@ -233,4 +231,17 @@ runeos.ui.BootLogo.prototype.m_clearLoading = function() {
         this.m_image.onerror = null;
         this.m_image.onload = null;
     }
+};
+
+/**
+ * Clears the native image source and releases the owned reference.
+ * Loading callbacks must already be detached.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.BootLogo.prototype.m_releaseImage = function() {
+    if (!this.m_image) return;
+    this.m_image.src = "";
+    this.m_image = null;
 };
