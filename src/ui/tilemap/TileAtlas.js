@@ -309,28 +309,28 @@ runeos.ui.tilemap.TileAtlas.prototype.m_load = function(url) {
     var image = new Image();
     this.m_image = image;
     this.m_status = "loading";
-    image.onload = function() { atlas.m_accept(image); };
-    image.onerror = function() { atlas.m_reject(image); };
+    image.onload = function() { atlas.m_completeLoad(image, true); };
+    image.onerror = function() { atlas.m_completeLoad(image, false); };
     try {
         image.src = runeos.util.Paths.resolve(url);
     } catch (error) {
-        this.m_reject(image);
+        this.m_completeLoad(image, false);
     }
 };
 
 /**
- * Accepts one current image with an even width and twice that width in height.
+ * Settles the current image load and starts the fade for a valid atlas.
  *
- * @param {HTMLImageElement} image Completed source image.
+ * @param {HTMLImageElement} image Source image.
+ * @param {boolean} loaded Whether the browser loaded the source.
  *
  * @returns {undefined}
  * @private
  */
-runeos.ui.tilemap.TileAtlas.prototype.m_accept = function(image) {
+runeos.ui.tilemap.TileAtlas.prototype.m_completeLoad = function(image, loaded) {
     if (!this.m_isPending(image)) return;
     this.m_detach(image);
-    var width = image.naturalWidth;
-    if (width <= 0 || width % 2 !== 0 || image.naturalHeight !== width * 2) {
+    if (!loaded || !this.m_hasAtlasDimensions(image)) {
         this.m_status = "error";
         return;
     }
@@ -339,17 +339,16 @@ runeos.ui.tilemap.TileAtlas.prototype.m_accept = function(image) {
 };
 
 /**
- * Records failure without allowing an old source to replace current state.
+ * Checks the source dimensions expected by the icon regions.
  *
- * @param {HTMLImageElement} image Failed source image.
+ * @param {HTMLImageElement} image Loaded source image.
  *
- * @returns {undefined}
+ * @returns {boolean} Whether the atlas has an even width and a height twice its width.
  * @private
  */
-runeos.ui.tilemap.TileAtlas.prototype.m_reject = function(image) {
-    if (!this.m_isPending(image)) return;
-    this.m_detach(image);
-    this.m_status = "error";
+runeos.ui.tilemap.TileAtlas.prototype.m_hasAtlasDimensions = function(image) {
+    var width = image.naturalWidth;
+    return width > 0 && width % 2 === 0 && image.naturalHeight === width * 2;
 };
 
 /**
