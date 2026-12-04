@@ -105,14 +105,11 @@ Object.defineProperty(runeos.ui.ScreenFade.prototype, "active", {
  */
 runeos.ui.ScreenFade.prototype.cover = function(onCovered) {
     if (this.m_phase === "cover") return;
-    if (this.m_phase === "wait" || this.m_phase === "ready") {
-        this.m_phase = "cover";
-        this.m_callback = onCovered;
-        return;
-    }
+
+    var alreadyCovered = this.m_phase === "wait" || this.m_phase === "ready";
     this.m_phase = "cover";
     this.m_callback = onCovered;
-    this.m_start(1, this.m_config.coverMs);
+    if (!alreadyCovered) this.m_start(1, this.m_config.coverMs);
 };
 
 /**
@@ -202,14 +199,7 @@ runeos.ui.ScreenFade.prototype.m_drawCover = function(canvas) {
  */
 runeos.ui.ScreenFade.prototype.m_finishFrame = function(canvas) {
     if (this.m_phase === "cover" && this.m_alpha === 1) {
-        this.m_phase = "wait";
-        var callback = this.m_callback;
-        this.m_callback = null;
-        // Pixels from the outgoing owner must never overwrite a new frame.
-        this.m_region.discard();
-        if (callback) callback();
-        // Shutdown or bootstrap may clear or resize output synchronously.
-        this.m_drawCover(canvas);
+        this.m_completeCover(canvas);
     } else if (this.m_phase === "ready") {
         this.m_phase = "reveal";
         this.m_start(0, this.m_config.revealMs);
@@ -217,6 +207,25 @@ runeos.ui.ScreenFade.prototype.m_finishFrame = function(canvas) {
         this.m_phase = "idle";
         this.m_tweens.clear();
     }
+};
+
+/**
+ * Hands off the covered screen and redraws after a possible canvas resize.
+ *
+ * @param {runeos.display.Canvas} canvas Shared output canvas.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.ScreenFade.prototype.m_completeCover = function(canvas) {
+    this.m_phase = "wait";
+    var callback = this.m_callback;
+    this.m_callback = null;
+    // Pixels from the outgoing owner must never overwrite a new frame.
+    this.m_region.discard();
+    if (callback) callback();
+    // Shutdown or bootstrap may clear or resize output synchronously.
+    this.m_drawCover(canvas);
 };
 
 /**
