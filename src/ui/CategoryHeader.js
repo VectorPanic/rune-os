@@ -398,11 +398,31 @@ runeos.ui.CategoryHeader.prototype.update = function(step) {
  */
 runeos.ui.CategoryHeader.prototype.m_updateTitleFade = function(step) {
     this.m_titleFadeRemaining = Math.max(0, this.m_titleFadeRemaining - step);
-    var remaining = this.m_titleFadeRemaining / runeos.ui.CategoryHeader.TITLE_FADE_MS;
-    var eased = remaining * remaining;
+    var eased = this.m_getTitleFade();
     this.m_titleField.alpha = this.m_titleField["style"].alpha * (1 - 0.55 * eased);
-    var left = Math.max(0, Math.min(this.width, this.m_contentBounds.left));
+    var left = this.m_getContentLeft();
     this.m_titleField.x = left + this.m_titleSlideDistance * eased;
+};
+
+/**
+ * Returns the eased fraction remaining in the title transition.
+ *
+ * @returns {number}
+ * @private
+ */
+runeos.ui.CategoryHeader.prototype.m_getTitleFade = function() {
+    var remaining = this.m_titleFadeRemaining / runeos.ui.CategoryHeader.TITLE_FADE_MS;
+    return remaining * remaining;
+};
+
+/**
+ * Keeps the content origin within the current header width.
+ *
+ * @returns {number} Left edge in logical pixels.
+ * @private
+ */
+runeos.ui.CategoryHeader.prototype.m_getContentLeft = function() {
+    return Math.max(0, Math.min(this.width, this.m_contentBounds.left));
 };
 
 /**
@@ -528,7 +548,7 @@ runeos.ui.CategoryHeader.prototype.m_constructDescription = function() {
  * @private
  */
 runeos.ui.CategoryHeader.prototype.m_updateLayout = function() {
-    var left = Math.max(0, Math.min(this.width, this.m_contentBounds.left));
+    var left = this.m_getContentLeft();
     var available = Math.max(0, Math.min(this.m_contentBounds.width, this.width - left));
     this.m_layoutHeading(left, available);
     this.m_layoutDescription(left, available);
@@ -553,8 +573,7 @@ runeos.ui.CategoryHeader.prototype.m_layoutHeading = function(left, available) {
     var gap = used ? runeos.ui.CategoryHeader.LABEL_GAP : 0;
     title.width = Math.min(this.m_measureLabel(title),
         Math.max(0, available - used - gap));
-    var fadeRemaining = this.m_titleFadeRemaining / runeos.ui.CategoryHeader.TITLE_FADE_MS;
-    title.x = left + this.m_titleSlideDistance * fadeRemaining * fadeRemaining;
+    title.x = left + this.m_titleSlideDistance * this.m_getTitleFade();
     title.y = this.m_descriptionField.visible ? runeos.ui.CategoryHeader.TOP_PADDING : (this.height - title.height) / 2;
     count.x = left + title.width + runeos.ui.CategoryHeader.LABEL_GAP;
     count.y = title.y + (title.height - count.height) / 2;
