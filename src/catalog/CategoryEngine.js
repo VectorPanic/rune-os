@@ -178,13 +178,8 @@ runeos.catalog.CategoryEngine.prototype.m_getLegacyMaximum = function(category) 
  * @private
  */
 runeos.catalog.CategoryEngine.prototype.m_calculateLegacyScore = function(game, category) {
-    var score = 0;
-    Object.keys(/**
-         * Legacy weights have already passed CategoryRegistry validation.
-         * @type {!Object<string, number>}
-         */ (category.weights)).forEach(function(tag) {
-        score += (Object.prototype.hasOwnProperty.call(game.tags, tag) ? game.tags[tag] : 0) * category.weights[tag];
-    });
+    var weights = /** @type {!Object<string, number>} */ (category.weights);
+    var score = this.m_sumLegacyTagScore(game.tags, weights);
 
     if (category.playerScoring) {
         var scoring = category.playerScoring;
@@ -192,6 +187,23 @@ runeos.catalog.CategoryEngine.prototype.m_calculateLegacyScore = function(game, 
     }
 
     return score / 100;
+};
+
+/**
+ * Sums tag contributions before the legacy score is normalized.
+ *
+ * @param {(Object|undefined)} tags Game tag values.
+ * @param {!Object<string, number>} weights Validated category weights.
+ *
+ * @returns {number} Unnormalized tag contribution.
+ * @private
+ */
+runeos.catalog.CategoryEngine.prototype.m_sumLegacyTagScore = function(tags, weights) {
+    var score = 0;
+    Object.keys(weights).forEach(function(tag) {
+        score += runeos.catalog.GameRegistry.getStrength(tags, tag) * weights[tag];
+    });
+    return score;
 };
 
 /**
