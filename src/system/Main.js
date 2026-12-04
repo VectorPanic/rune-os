@@ -447,17 +447,41 @@ runeos.system.Main.prototype.m_constructTime = function() {
  * @private
  */
 runeos.system.Main.prototype.m_tick = function(timestamp) {
-    var now = typeof timestamp === "number" && isFinite(timestamp) ? timestamp : Date.now();
-    var step = this.m_lastTick == null ? 0 : Math.max(0, now - this.m_lastTick);
-    this.m_lastTick = now;
-    if (this.m_screenFade) {
-        this.m_screenFade.restore();
-        this.m_screenFade.update(step);
-    }
+    var step = this.m_measureFrameStep(timestamp);
+    this.m_updateScreenFade(step);
     this.m_updateScene(step);
     this.m_libraryHandoff.update(step, this.m_scenes["current"]);
     this.render();
     window.requestAnimationFrame(this.m_tick);
+};
+
+/**
+ * Records the frame timestamp and returns time elapsed since the previous frame.
+ *
+ * @param {number} timestamp Animation-frame timestamp in milliseconds.
+ *
+ * @returns {number} Non-negative elapsed milliseconds.
+ * @private
+ */
+runeos.system.Main.prototype.m_measureFrameStep = function(timestamp) {
+    var now = typeof timestamp === "number" && isFinite(timestamp) ? timestamp : Date.now();
+    var step = this.m_lastTick == null ? 0 : Math.max(0, now - this.m_lastTick);
+    this.m_lastTick = now;
+    return step;
+};
+
+/**
+ * Restores covered pixels before advancing the shared screen transition.
+ *
+ * @param {number} step Elapsed time in milliseconds.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.system.Main.prototype.m_updateScreenFade = function(step) {
+    if (!this.m_screenFade) return;
+    this.m_screenFade.restore();
+    this.m_screenFade.update(step);
 };
 
 /**
