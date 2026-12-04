@@ -367,11 +367,7 @@ runeos.ui.tilemap.Tilemap.prototype.layout = function() {
             variant: 0
         };
         var tile = tiles[i];
-        tile.variant = placement.variant;
-        tile.x = (placement.slot % this.columns) * pitch;
-        tile.y = Math.floor(placement.slot / this.columns) * pitch;
-        tile.width = tile.variant === 0 ? size : 2 * size + this.padding;
-        tile.height = tile.variant === 2 ? 2 * size + this.padding : size;
+        this.m_placeTile(tile, placement, size, pitch);
         bottom = Math.max(bottom, tile.y + tile.height);
     }
     this.height = bottom;
@@ -545,9 +541,28 @@ runeos.ui.tilemap.Tilemap.prototype.m_setTileOrder = function(tiles) {
 };
 
 /**
+ * Applies a packed grid placement to a tile's presentation geometry.
+ *
+ * @param {runeos.ui.tilemap.Tile} tile Tile to position.
+ * @param {!runeos.ui.tilemap.TileLayout.Placement} placement Packed slot and size variant.
+ * @param {number} size Base tile side in logical pixels.
+ * @param {number} pitch Grid step including padding in logical pixels.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.tilemap.Tilemap.prototype.m_placeTile = function(tile, placement, size, pitch) {
+    tile.variant = placement.variant;
+    tile.x = (placement.slot % this.columns) * pitch;
+    tile.y = Math.floor(placement.slot / this.columns) * pitch;
+    tile.width = tile.variant === 0 ? size : 2 * size + this.padding;
+    tile.height = tile.variant === 2 ? 2 * size + this.padding : size;
+};
+
+/**
  * Passes child size preferences to the independent grid-layout library.
  *
- * @returns {?Array.<Object>} Ordered placements or the normal-grid fallback signal.
+ * @returns {?Array.<!runeos.ui.tilemap.TileLayout.Placement>} Ordered placements or the normal-grid fallback signal.
  * @private
  */
 runeos.ui.tilemap.Tilemap.prototype.m_packTiles = function() {

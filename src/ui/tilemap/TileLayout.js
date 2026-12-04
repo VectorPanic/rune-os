@@ -23,6 +23,16 @@ runeos.ui.tilemap.TileLayout = function() {
 //------------------------------------------------------------------------------
 
 /**
+ * Grid position and size variant chosen for one tile.
+ *
+ * @typedef {{
+ *     slot: number,
+ *     variant: number
+ * }}
+ */
+runeos.ui.tilemap.TileLayout.Placement;
+
+/**
  * Largest collection eligible for the bounded recursive search.
  *
  * @constant {number}
@@ -49,7 +59,7 @@ runeos.ui.tilemap.TileLayout.MAX_ATTEMPTS = runeos.ui.tilemap.TilemapOptions.DEF
  * @param {number} columns Positive integer number of grid columns.
  * @param {Object} [config] Optional bounded-search settings.
  *
- * @returns {?Array.<Object>} Ordered placements, or null when no complete layout is found.
+ * @returns {?Array.<!runeos.ui.tilemap.TileLayout.Placement>} Ordered placements, or null when no complete layout is found.
  */
 runeos.ui.tilemap.TileLayout.pack = function(priorities, columns, config) {
     config = config instanceof runeos.ui.tilemap.TilemapOptions ? config.advanced :
