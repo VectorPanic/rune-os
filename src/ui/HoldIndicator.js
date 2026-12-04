@@ -123,18 +123,7 @@ runeos.ui.HoldIndicator.prototype.render = function(canvas) {
     var panel = this.m_getPanel(canvas.width / scale);
     if (panel.width < 2 || !this.m_region.capture(canvas, this.m_getBounds(panel, scale))) return;
 
-    var trackHeight = Math.min(panel.height - 4, Math.max(this.m_config.strokeWidthPx, 2 / scale));
-    var context = canvas["context"];
-    context.save();
-    try {
-        this.m_prepareContext(context, scale);
-        runeos.ui.PanelShape.draw(context, panel.x, panel.y, panel.width, panel.height,
-            this.m_config.backgroundColor, this.m_config.borderColor, this.m_config.backgroundOpacity);
-        var hasLabel = this.m_renderLabel(context, panel, scale, trackHeight);
-        this.m_renderProgress(context, panel, hasLabel, trackHeight);
-    } finally {
-        context.restore();
-    }
+    this.m_drawPanel(canvas["context"], panel, scale);
 };
 
 /**
@@ -211,6 +200,30 @@ runeos.ui.HoldIndicator.prototype.m_getBounds = function(panel, scale) {
         width: Math.ceil((panel.x + panel.width) * scale) + 1 - x,
         height: Math.ceil((panel.y + panel.height) * scale) + 1 - y
     };
+};
+
+/**
+ * Draws the panel, optional label and progress track in logical coordinates.
+ *
+ * @param {CanvasRenderingContext2D} context Shared drawing context.
+ * @param {{x: number, y: number, width: number, height: number}} panel Panel bounds.
+ * @param {number} scale Output pixels per logical OS pixel.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.HoldIndicator.prototype.m_drawPanel = function(context, panel, scale) {
+    var trackHeight = Math.min(panel.height - 4, Math.max(this.m_config.strokeWidthPx, 2 / scale));
+    context.save();
+    try {
+        this.m_prepareContext(context, scale);
+        runeos.ui.PanelShape.draw(context, panel.x, panel.y, panel.width, panel.height,
+            this.m_config.backgroundColor, this.m_config.borderColor, this.m_config.backgroundOpacity);
+        var hasLabel = this.m_renderLabel(context, panel, scale, trackHeight);
+        this.m_renderProgress(context, panel, hasLabel, trackHeight);
+    } finally {
+        context.restore();
+    }
 };
 
 /**
