@@ -779,20 +779,37 @@ runeos.ui.tilemap.TileLabels.prototype.m_renderLabelBackdrop = function(context)
  */
 runeos.ui.tilemap.TileLabels.prototype.m_getLabelGradient = function(context, top, bottom) {
     var cached = this.m_labelGradient;
-    if (!cached || cached.context !== context || cached.width !== this.width || cached.height !== this.height || cached.top !== top || cached.bottom !== bottom) {
-        var gradient = context.createLinearGradient(0, top, 0, bottom);
-        gradient.addColorStop(0, "rgba(0,0,0,0)");
-        gradient.addColorStop(1, "rgba(0,0,0," + this.m_config.labelGradientOpacity + ")");
-        cached = {
-            context: context,
-            width: this.width,
-            height: this.height,
-            top: top,
-            bottom: bottom,
-            paint: gradient
-        };
-        this.m_labelGradient = cached;
+    if (cached && cached.context === context && cached.width === this.width && cached.height === this.height &&
+        cached.top === top && cached.bottom === bottom) {
+        return cached.paint;
     }
-    return cached.paint;
+
+    var gradient = this.m_createLabelGradient(context, top, bottom);
+    this.m_labelGradient = {
+        context: context,
+        width: this.width,
+        height: this.height,
+        top: top,
+        bottom: bottom,
+        paint: gradient
+    };
+    return gradient;
+};
+
+/**
+ * Creates the shading from its transparent edge to its configured opacity.
+ *
+ * @param {CanvasRenderingContext2D} context Tile drawing context.
+ * @param {number} top Gradient start position in tile pixels.
+ * @param {number} bottom Position of full shading in tile pixels.
+ *
+ * @returns {CanvasGradient} Gradient used to shade the label backdrop.
+ * @private
+ */
+runeos.ui.tilemap.TileLabels.prototype.m_createLabelGradient = function(context, top, bottom) {
+    var gradient = context.createLinearGradient(0, top, 0, bottom);
+    gradient.addColorStop(0, "rgba(0,0,0,0)");
+    gradient.addColorStop(1, "rgba(0,0,0," + this.m_config.labelGradientOpacity + ")");
+    return gradient;
 };
 
