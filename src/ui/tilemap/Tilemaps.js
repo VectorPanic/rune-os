@@ -744,19 +744,24 @@ runeos.ui.tilemap.Tilemaps.prototype.m_selectAvailableMap = function() {
     var active = this["selected"];
     if (active && active.length > 0) return;
     var start = Math.max(0, this.m_index);
-    for (var next = start; next < this.m_maps.length; next++) {
-        if (this.m_maps[next]["length"] > 0) {
-            this.m_index = next;
-            return;
-        }
+    var next = this.m_findPopulatedMap(start, 1);
+    this.m_index = next !== -1 ? next : this.m_findPopulatedMap(start - 1, -1);
+};
+
+/**
+ * Finds the first populated map in the given direction, including the start.
+ *
+ * @param {number} start First map index to inspect.
+ * @param {number} direction Step through the maps, either 1 or -1.
+ *
+ * @returns {number} Map index, or -1 if no populated map is found.
+ * @private
+ */
+runeos.ui.tilemap.Tilemaps.prototype.m_findPopulatedMap = function(start, direction) {
+    for (var index = start; index >= 0 && index < this.m_maps.length; index += direction) {
+        if (this.m_maps[index]["length"] > 0) return index;
     }
-    for (var previous = start - 1; previous >= 0; previous--) {
-        if (this.m_maps[previous]["length"] > 0) {
-            this.m_index = previous;
-            return;
-        }
-    }
-    this.m_index = -1;
+    return -1;
 };
 
 /**
