@@ -106,7 +106,8 @@ runeos.application.ExitHold.prototype.reset = function() {
  * @returns {boolean}
  */
 runeos.application.ExitHold.prototype.update = function(step) {
-    return this.m_updateEscapeExit(step) || this.m_updateGamepadExit(step);
+    var elapsed = typeof step === "number" && isFinite(step) ? Math.max(0, step) : 0;
+    return this.m_updateEscapeExit(elapsed) || this.m_updateGamepadExit(elapsed);
 };
 
 /**
@@ -131,14 +132,14 @@ runeos.application.ExitHold.prototype.getElapsed = function() {
  * Detects Escape held continuously for the configured exit duration.
  * Repeated keydown events do not restart the hold; keyup and focus changes do.
  *
- * @param {number} step Elapsed frame time in milliseconds.
+ * @param {number} step Validated non-negative frame time in milliseconds.
  *
  * @returns {boolean} Whether the keyboard exit hold is complete.
  * @private
  */
 runeos.application.ExitHold.prototype.m_updateEscapeExit = function(step) {
     if (this.m_escapeElapsed === null) return false;
-    if (typeof step === "number" && isFinite(step) && step > 0) this.m_escapeElapsed += step;
+    this.m_escapeElapsed += step;
     return this.m_escapeElapsed >= this.m_config.exitHoldMs;
 };
 
@@ -147,14 +148,13 @@ runeos.application.ExitHold.prototype.m_updateEscapeExit = function(step) {
  * shortcut stays active while normal OS navigation is suspended during Application.
  * Release, disconnect and device replacement reset the affected slot.
  *
- * @param {number} step Elapsed frame time in milliseconds.
+ * @param {number} step Validated non-negative frame time in milliseconds.
  *
  * @returns {boolean} Whether a controller completed the hold.
  * @private
  */
 runeos.application.ExitHold.prototype.m_updateGamepadExit = function(step) {
     var states = runeos.input.Gamepad.getStates();
-    step = typeof step === "number" && isFinite(step) ? Math.max(0, step) : 0;
     this.m_gamepadHolds.length = states.length;
     for (var i = 0; i < states.length; i++) {
         if (this.m_updateControllerHold(states[i], i, step)) return true;
