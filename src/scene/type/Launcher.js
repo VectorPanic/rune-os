@@ -593,13 +593,7 @@ runeos.scene.Launcher.prototype.init = function(previousScene) {
     if (this.m_notification) this.m_notification.hide();
     if (previousScene instanceof runeos.scene.Application) this.m_stopSoundPending = true;
     this.m_constructSounds();
-    if (this.catalog) {
-        if (previousScene instanceof runeos.scene.Screensaver) this.catalog.rotateTileSizes();
-        else if (previousScene instanceof runeos.scene.Application) this.catalog.refresh();
-    }
-    this.m_loadCatalog();
-    if (this.m_libraryRefresh.watching && (previousScene instanceof runeos.scene.Application)) this.m_refreshLibrary(false);
-    else this.m_reveal();
+    this.m_resumeCatalog(previousScene);
 };
 
 /**
@@ -626,11 +620,7 @@ runeos.scene.Launcher.prototype.update = function(step) {
         this.m_selectorInput.reset();
         return;
     }
-    this.m_categoryPicker.update(step);
-    this.m_updateSyncMessage();
-    this.m_updateCategoryHeader();
-    runeos.scene.Scene.prototype.update.call(this, step);
-    this.m_updateEmptyLibraryMessage();
+    this.m_updatePresentation(step);
     if (!this.m_canHandleInput(step)) {
         this.m_selectorInput.reset();
         return;
@@ -788,13 +778,7 @@ runeos.scene.Launcher.prototype.dispose = function(onDisposed) {
     this.m_disposed = true;
     this.m_idle.dispose();
     this.m_launcher.dispose();
-    if (this.m_navigateSound) this.m_navigateSound.dispose();
-    if (this.m_startSound) this.m_startSound.dispose();
-    if (this.m_stopSound) this.m_stopSound.dispose();
-    this.m_stopSoundPending = false;
-    this.m_stopSound = null;
-    this.m_navigateSound = null;
-    this.m_startSound = null;
+    this.m_disposeSounds();
     if (this.catalog) this.catalog.dispose();
     runeos.scene.Scene.prototype.dispose.call(this, onDisposed);
 };
@@ -822,6 +806,41 @@ runeos.scene.Launcher.prototype.m_construct = function(options) {
 //------------------------------------------------------------------------------
 // Private prototype methods
 //------------------------------------------------------------------------------
+
+/**
+ * Restores catalog presentation after returning from another scene.
+ *
+ * @param {runeos.scene.Scene} [previousScene] Scene that just left.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Launcher.prototype.m_resumeCatalog = function(previousScene) {
+    if (this.catalog) {
+        if (previousScene instanceof runeos.scene.Screensaver) this.catalog.rotateTileSizes();
+        else if (previousScene instanceof runeos.scene.Application) this.catalog.refresh();
+    }
+    this.m_loadCatalog();
+    if (this.m_libraryRefresh.watching && (previousScene instanceof runeos.scene.Application)) this.m_refreshLibrary(false);
+    else this.m_reveal();
+};
+
+/**
+ * Updates the active launcher presentation before handling navigation.
+ *
+ * @param {number} step Elapsed time in milliseconds.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Launcher.prototype.m_updatePresentation = function(step) {
+    this.m_categoryPicker.update(step);
+    this.m_updateSyncMessage();
+    this.m_updateCategoryHeader();
+    runeos.scene.Scene.prototype.update.call(this, step);
+    this.m_updateEmptyLibraryMessage();
+};
+
 /**
  * Starts catalog loading once, independently of later scene reactivation.
  *
@@ -1137,6 +1156,22 @@ runeos.scene.Launcher.prototype.m_constructSounds = function() {
             if (!scene.m_disposed) console.warn("Launcher audio: " + error.message);
         });
     });
+};
+
+/**
+ * Releases the launcher's loaded voices and clears pending stop feedback.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.scene.Launcher.prototype.m_disposeSounds = function() {
+    if (this.m_navigateSound) this.m_navigateSound.dispose();
+    if (this.m_startSound) this.m_startSound.dispose();
+    if (this.m_stopSound) this.m_stopSound.dispose();
+    this.m_stopSoundPending = false;
+    this.m_stopSound = null;
+    this.m_navigateSound = null;
+    this.m_startSound = null;
 };
 
 /**
