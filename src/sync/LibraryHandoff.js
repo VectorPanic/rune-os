@@ -107,8 +107,7 @@ runeos.sync.LibraryHandoff.prototype.getSync = function() {
 runeos.sync.LibraryHandoff.prototype.update = function(step, scene) {
     if (!this.m_librarySync) return;
     var activity = scene instanceof runeos.scene.Launcher ? scene["activity"] : null;
-    var focused = activity ? activity.focused : !document.hidden &&
-        (typeof document.hasFocus !== "function" || document.hasFocus());
+    var focused = activity ? activity.focused : this.m_hasDocumentFocus();
     var allowed = !!activity && focused && scene.syncAllowed;
     var background = focused && (scene instanceof runeos.scene.Application ||
         (scene instanceof runeos.scene.Launcher && !allowed));
@@ -127,6 +126,18 @@ runeos.sync.LibraryHandoff.prototype.update = function(step, scene) {
 //------------------------------------------------------------------------------
 // Private prototype methods
 //------------------------------------------------------------------------------
+
+/**
+ * Checks whether the host document can drive synchronization when no scene
+ * activity tracker is available.
+ *
+ * @returns {boolean} Whether the document is visible and focused.
+ * @private
+ */
+runeos.sync.LibraryHandoff.prototype.m_hasDocumentFocus = function() {
+    return !document.hidden &&
+        (typeof document.hasFocus !== "function" || document.hasFocus());
+};
 
 /**
  * Connects an optional provider without adding any work to Boot's readiness gate.
