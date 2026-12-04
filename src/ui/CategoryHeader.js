@@ -551,7 +551,7 @@ runeos.ui.CategoryHeader.prototype.m_layoutHeading = function(left, available) {
     var position = this.m_positionField;
     var used = this.m_layoutMetadata(left, available);
     var gap = used ? runeos.ui.CategoryHeader.LABEL_GAP : 0;
-    title.width = Math.min(Math.ceil(title["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING,
+    title.width = Math.min(this.m_measureLabel(title),
         Math.max(0, available - used - gap));
     var fadeRemaining = this.m_titleFadeRemaining / runeos.ui.CategoryHeader.TITLE_FADE_MS;
     title.x = left + this.m_titleSlideDistance * fadeRemaining * fadeRemaining;
@@ -580,7 +580,7 @@ runeos.ui.CategoryHeader.prototype.m_layoutMetadata = function(left, available) 
     position.x = left + available - position.width - inset;
 
     var badgeWidth = position.width ? position.width + 2 * inset : 0;
-    var countWidth = Math.ceil(count["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING;
+    var countWidth = this.m_measureLabel(count);
     count.width = count.visible && badgeWidth + gap + countWidth <= budget ? countWidth : 0;
 
     return badgeWidth + (count.width ? count.width + gap : 0);
@@ -595,12 +595,27 @@ runeos.ui.CategoryHeader.prototype.m_layoutMetadata = function(left, available) 
  */
 runeos.ui.CategoryHeader.prototype.m_fitPosition = function(available) {
     var position = this.m_positionField;
-    var padding = runeos.ui.CategoryHeader.TEXT_PADDING;
     position.text = this.m_positionText ? "Category " + this.m_positionText : "";
     if (!position.text) return 0;
-    if (Math.ceil(position["textWidth"]) + padding > available) position.text = this.m_positionText;
-    var width = Math.ceil(position["textWidth"]) + padding;
+
+    var width = this.m_measureLabel(position);
+    if (width <= available) return width;
+
+    position.text = this.m_positionText;
+    width = this.m_measureLabel(position);
     return width <= available ? width : 0;
+};
+
+/**
+ * Measures a header label including its horizontal padding.
+ *
+ * @param {runeos.text.TextField} field Label to measure.
+ *
+ * @returns {number} Required width in logical pixels.
+ * @private
+ */
+runeos.ui.CategoryHeader.prototype.m_measureLabel = function(field) {
+    return Math.ceil(field["textWidth"]) + runeos.ui.CategoryHeader.TEXT_PADDING;
 };
 
 /**
