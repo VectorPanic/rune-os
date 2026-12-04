@@ -304,7 +304,7 @@ Object.defineProperty(runeos.scene.Application.prototype, "loadingStage", {
      * @ignore
      */
     get : function() {
-        var indicator = this.m_returnScene && this.m_returnScene.launchIndicator;
+        var indicator = this.m_getLaunchIndicator();
         return this.m_phase === runeos.scene.Application.Phase.LOADING && indicator && indicator.visible ? this.m_returnScene["stage"] : null;
     }
 });
@@ -389,7 +389,7 @@ runeos.scene.Application.prototype.update = function(step) {
     }
     this.m_updateExitIndicator();
     if (!this.m_app) {
-        var indicator = this.m_returnScene && this.m_returnScene.launchIndicator;
+        var indicator = this.m_getLaunchIndicator();
         if (indicator) indicator.update(step);
         return;
     }
@@ -732,6 +732,16 @@ runeos.scene.Application.prototype.m_boot = function(exec) {
 };
 
 /**
+ * Retrieves the loading indicator owned by the return scene.
+ *
+ * @returns {?runeos.ui.Notification} Indicator, if the return scene provides one.
+ * @private
+ */
+runeos.scene.Application.prototype.m_getLaunchIndicator = function() {
+    return (this.m_returnScene && this.m_returnScene.launchIndicator) || null;
+};
+
+/**
  * Hides launch progress and refreshes the idle timer before execution.
  *
  * @returns {undefined}
@@ -739,7 +749,7 @@ runeos.scene.Application.prototype.m_boot = function(exec) {
  */
 runeos.scene.Application.prototype.m_prepareBoot = function() {
     if (this.m_exitOnIdle) this.m_idle.start();
-    var indicator = this.m_returnScene && this.m_returnScene.launchIndicator;
+    var indicator = this.m_getLaunchIndicator();
     if (indicator) indicator.hide();
 };
 
