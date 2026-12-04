@@ -116,14 +116,7 @@ runeos.ui.ScreenDimmer.prototype.setDimmed = function(dimmed, immediate) {
         this.alpha = alpha;
         this.visible = alpha > 0;
     } else {
-        this.visible = true;
-        this.m_transition = new runeos.tween.Tween({
-            target: this,
-            args: {alpha: alpha},
-            duration: this.m_duration,
-            transition: runeos.tween.Linear.easeIn
-        });
-        this.m_transition.init();
+        this.m_startTransition(alpha);
     }
     return changed;
 };
@@ -180,6 +173,25 @@ runeos.ui.ScreenDimmer.prototype.m_construct = function() {
     this.backgroundColor = "#000000";
     this.alpha = 0;
     this.visible = false;
+};
+
+/**
+ * Makes the overlay visible and starts fading toward the requested opacity.
+ *
+ * @param {number} alpha Destination opacity.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.ScreenDimmer.prototype.m_startTransition = function(alpha) {
+    this.visible = true;
+    this.m_transition = new runeos.tween.Tween({
+        target: this,
+        args: {alpha: alpha},
+        duration: this.m_duration,
+        transition: runeos.tween.Linear.easeIn
+    });
+    this.m_transition.init();
 };
 
 /**
