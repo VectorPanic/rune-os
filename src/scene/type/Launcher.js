@@ -85,12 +85,13 @@ runeos.scene.Launcher = function(options) {
     this.m_textConfig = runeos.system.Config.getGroup("text", options.textConfig);
 
     /**
-     * Immutable audio settings used by this component.
+     * Audio feedback owned by the launcher.
      *
-     * @type {Object}
+     * @type {runeos.launcher.LauncherSounds}
      * @private
      */
-    this.m_audioConfig = runeos.system.Config.getGroup("audio", options.audioConfig);
+    this.m_feedbackSounds = new runeos.launcher.LauncherSounds(
+        runeos.system.Config.getGroup("audio", options.audioConfig));
 
     /**
      * Immutable loading settings used by this component.
@@ -221,14 +222,6 @@ runeos.scene.Launcher = function(options) {
     this.m_launcher = null;
 
     /**
-     * Reusable navigation voice, created after resource loading.
-     *
-     * @type {runeos.media.Sound}
-     * @private
-     */
-    this.m_navigateSound = null;
-
-    /**
      * Translates keyboard and controller state into selector commands.
      *
      * @type {runeos.launcher.SelectorInput}
@@ -237,51 +230,11 @@ runeos.scene.Launcher = function(options) {
     this.m_selectorInput = new runeos.launcher.SelectorInput(this.m_config);
 
     /**
-     * Game-launch confirmation voice.
-     *
-     * @type {runeos.media.Sound}
-     * @private
-     */
-    this.m_startSound = null;
-
-    /**
-     * Return-from-game confirmation voice.
-     *
-     * @type {runeos.media.Sound}
-     * @private
-     */
-    this.m_stopSound = null;
-
-    /**
-     * Waits for the OS audio channel to resume after Application.
-     *
-     * @type {boolean}
-     * @private
-     */
-    this.m_stopSoundPending = false;
-
-    /**
      * Optional screen effect for category navigation.
      * @type {runeos.launcher.CategoryGlitch}
      * @private
      */
     this.m_categoryGlitch = this.m_config.glitch ? new runeos.launcher.CategoryGlitch() : null;
-
-    /**
-     * Whether the current exit should allow the start sound to finish.
-     *
-     * @type {boolean}
-     * @private
-     */
-    this.m_launchSoundPlayed = false;
-
-    /**
-     * Whether navigation-audio loading has started.
-     *
-     * @type {boolean}
-     * @private
-     */
-    this.m_soundStarted = false;
 
     /**
      * Lazily created, nonblocking error notification.
@@ -592,8 +545,8 @@ runeos.scene.Launcher.prototype.init = function(previousScene) {
     this.m_launcher.resume();
     if (this.m_notification) this.m_notification.hide();
     var returningFromApplication = previousScene instanceof runeos.scene.Application;
-    if (returningFromApplication) this.m_stopSoundPending = true;
-    this.m_constructSounds();
+    if (returningFromApplication) this.m_feedbackSounds.queueStop();
+    this.m_feedbackSounds.load(runeos.instance && this.sounds || null);
     this.m_resumeCatalog(previousScene instanceof runeos.scene.Screensaver, returningFromApplication);
 };
 
@@ -626,7 +579,7 @@ runeos.scene.Launcher.prototype.update = function(step) {
         this.m_selectorInput.reset();
         return;
     }
-    this.m_playPendingStopSound();
+    this.m_feedbackSounds.playPendingStop(runeos.instance && this.sounds || null);
     this.m_handleInput(step);
 };
 
@@ -645,20 +598,6 @@ runeos.scene.Launcher.prototype.m_canHandleInput = function(step) {
     if (instance && instance.librarySync && instance.librarySync.publishing) return false;
     if (this.m_idle.update(step, instance && instance.inputs)) return false;
     return !this.m_leaving && !this.m_launcher["busy"];
-};
-
-/**
- * Plays deferred return audio once the selector becomes available.
- *
- * @returns {undefined}
- * @private
- */
-runeos.scene.Launcher.prototype.m_playPendingStopSound = function() {
-    var sounds = runeos.instance && this.sounds;
-    if (this.m_stopSoundPending && this.m_stopSound && sounds && sounds.enabled) {
-        this.m_stopSoundPending = false;
-        this.m_stopSound.play(true);
-    }
 };
 
 /**
@@ -779,7 +718,7 @@ runeos.scene.Launcher.prototype.dispose = function(onDisposed) {
     this.m_disposed = true;
     this.m_idle.dispose();
     this.m_launcher.dispose();
-    this.m_disposeSounds();
+    this.m_feedbackSounds.dispose();
     if (this.catalog) this.catalog.dispose();
     runeos.scene.Scene.prototype.dispose.call(this, onDisposed);
 };
@@ -932,8 +871,7 @@ runeos.scene.Launcher.prototype.m_leaveImmediately = function(onStopped) {
  */
 runeos.scene.Launcher.prototype.m_leaveWithFade = function(onStopped) {
     if (this.m_notification && !this.m_launcher.request) this.m_notification.hide();
-    this.m_stopSoundPending = false;
-    if (this.m_stopSound) this.m_stopSound.stop();
+    this.m_feedbackSounds.cancelStop();
     if (this.m_leaveFinished) {
         onStopped();
         return;
@@ -979,9 +917,10 @@ runeos.scene.Launcher.prototype.m_fadeOut = function() {
  * @private
  */
 runeos.scene.Launcher.prototype.m_leaveDuration = function() {
-    if (!this.m_launchSoundPlayed || !this.m_startSound) return this.m_config.fadeOutMs;
+    var duration = this.m_feedbackSounds.getLaunchDuration();
+    if (duration === null) return this.m_config.fadeOutMs;
     return Math.max(this.m_config.launchFadeMinMs, Math.min(this.m_config.launchFadeMaxMs,
-        this.m_startSound["duration"] * 1000 + this.m_config.launchSoundMarginMs));
+        duration + this.m_config.launchSoundMarginMs));
 };
 
 /**
@@ -991,8 +930,7 @@ runeos.scene.Launcher.prototype.m_leaveDuration = function() {
  * @private
  */
 runeos.scene.Launcher.prototype.m_finishLeave = function() {
-    if (this.m_startSound) this.m_startSound.stop();
-    this.m_launchSoundPlayed = false;
+    this.m_feedbackSounds.finishLaunch();
     this.m_clearStartupOverlay();
     this.m_leaveFinished = true;
     var callbacks = this.m_leaveCallbacks;
@@ -1112,83 +1050,6 @@ runeos.scene.Launcher.prototype.m_reveal = function() {
     this.m_idle.start(this.library);
     this.m_enter();
     if (runeos.instance && runeos.instance.screenFade) runeos.instance.screenFade.reveal();
-};
-
-/**
- * Preloads reusable navigation and launch voices without delaying the
- * interface.
- *
- * @returns {undefined}
- * @private
- */
-runeos.scene.Launcher.prototype.m_constructSounds = function() {
-    var sounds = runeos.instance && this.sounds;
-    if (!sounds || this.m_soundStarted || this.m_disposed) return;
-    this.m_soundStarted = true;
-    var scene = this;
-    [
-        {
-            name: "runeos_sound_navigate",
-            key: "selection",
-            field: "m_navigateSound",
-            preservesPitch: false
-        },
-        {
-            name: "runeos_sound_start",
-            key: "start",
-            field: "m_startSound",
-            preservesPitch: true
-        },
-        {
-            name: "runeos_sound_stop",
-            key: "stop",
-            field: "m_stopSound",
-            preservesPitch: true
-        }
-    ].forEach(function(resource) {
-        var config = scene.m_audioConfig[resource.key];
-        if (!config.enabled && !(resource.key === "selection" && scene.m_audioConfig.categoryChange.enabled)) return;
-        sounds.load(resource.name, config.url).then(function() {
-            if (scene.m_disposed) return;
-            var sound = sounds["sound"].get(resource.name);
-            sound.preservesPitch = resource.preservesPitch;
-            sound.volume = config.volume;
-            scene[resource.field] = sound;
-        }).catch(function(error) {
-            if (!scene.m_disposed) console.warn("Launcher audio: " + error.message);
-        });
-    });
-};
-
-/**
- * Releases the launcher's loaded voices and clears pending stop feedback.
- *
- * @returns {undefined}
- * @private
- */
-runeos.scene.Launcher.prototype.m_disposeSounds = function() {
-    if (this.m_navigateSound) this.m_navigateSound.dispose();
-    if (this.m_startSound) this.m_startSound.dispose();
-    if (this.m_stopSound) this.m_stopSound.dispose();
-    this.m_stopSoundPending = false;
-    this.m_stopSound = null;
-    this.m_navigateSound = null;
-    this.m_startSound = null;
-};
-
-/**
- * Confirms a prepared launch once, before the exit transition starts.
- *
- * @returns {undefined}
- * @private
- */
-runeos.scene.Launcher.prototype.m_playStartSound = function() {
-    if (!this.m_startSound || this.m_launchSoundPlayed) return;
-    if (this.m_navigateSound) this.m_navigateSound.stop();
-    if (this.m_stopSound) this.m_stopSound.stop();
-    this.m_stopSoundPending = false;
-    this.m_launchSoundPlayed = true;
-    this.m_startSound.play(true);
 };
 
 /**
@@ -1485,7 +1346,7 @@ runeos.scene.Launcher.prototype.m_onLaunchChange = function(state, request, erro
             status: "progress"
         });
     } else if (state === "ready" && request.kind !== "screensaver") {
-        this.m_playStartSound();
+        this.m_feedbackSounds.playStart();
     } else if (state === "cancelled") {
         this.m_idle.reset();
         if (this.m_notification) this.m_notification.hide();
@@ -1554,12 +1415,7 @@ runeos.scene.Launcher.prototype.m_onSelectionChange = function(map, tile, previo
     if (categoryChanged) this.m_categoryEdges = {};
     if (reason !== "navigation") return;
     if (map && categoryChanged) this.m_animateCategoryEntry(map, previous.tilemap);
-    if (!tile || !this.m_navigateSound) return;
-    var effect = categoryChanged ? this.m_audioConfig.categoryChange : this.m_audioConfig.selection;
-    if (!effect.enabled) return;
-    this.m_navigateSound.volume = effect.volume;
-    this.m_navigateSound.rate = effect.playbackRate * (1 - effect.pitchVariation + Math.random() * effect.pitchVariation * 2);
-    this.m_navigateSound.play(true);
+    if (tile) this.m_feedbackSounds.playNavigation(categoryChanged);
 };
 
 /**
