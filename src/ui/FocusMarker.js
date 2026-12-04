@@ -1,13 +1,20 @@
 //------------------------------------------------------------------------------
-// Static scope
+// Constructor scope
 //------------------------------------------------------------------------------
 
 /**
- * Renders the shared focus outline on an existing Canvas path.
+ * Creates a new instance of the FocusMarker class.
  *
- * @namespace runeos.ui.FocusMarker
+ * @constructor
+ *
+ * @class
+ * @classdesc
+ *
+ * Renders the shared focus outline on an existing Canvas path.
  */
-runeos.ui.FocusMarker = {};
+runeos.ui.FocusMarker = function() {
+    console.warn("This class is not meant to be instantiated; all content is static.");
+};
 
 //------------------------------------------------------------------------------
 // Public static methods

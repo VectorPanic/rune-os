@@ -1,13 +1,20 @@
 //------------------------------------------------------------------------------
-// Static scope
+// Constructor scope
 //------------------------------------------------------------------------------
 
 /**
- * Plays short system cues on the controller that triggered an action.
+ * Creates a new instance of the Haptics class.
  *
- * @namespace runeos.input.Haptics
+ * @constructor
+ *
+ * @class
+ * @classdesc
+ *
+ * Plays short system cues on the controller that triggered an action.
  */
-runeos.input.Haptics = {};
+runeos.input.Haptics = function() {
+    console.warn("This class is not meant to be instantiated; all content is static.");
+};
 
 //------------------------------------------------------------------------------
 // Public static types

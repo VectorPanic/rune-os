@@ -1,13 +1,20 @@
 //------------------------------------------------------------------------------
-// Static scope
+// Constructor scope
 //------------------------------------------------------------------------------
 
 /**
- * Draws the shared surface and outline of Rune OS system panels.
+ * Creates a new instance of the PanelShape class.
  *
- * @namespace runeos.ui.PanelShape
+ * @constructor
+ *
+ * @class
+ * @classdesc
+ *
+ * Draws the shared surface and outline of Rune OS system panels.
  */
-runeos.ui.PanelShape = {};
+runeos.ui.PanelShape = function() {
+    console.warn("This class is not meant to be instantiated; all content is static.");
+};
 
 //------------------------------------------------------------------------------
 // Public static constants
