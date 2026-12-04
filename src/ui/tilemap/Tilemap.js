@@ -358,7 +358,7 @@ runeos.ui.tilemap.Tilemap.prototype.layout = function() {
     var tiles = this.m_tiles;
     var result = this.m_packTiles();
     var size = this.m_config.sizePx;
-    this.width = this.columns * size + (this.columns - 1) * this.padding;
+    this.width = this.m_getGridWidth();
     var pitch = size + this.padding;
     var bottom = 0;
     for (var i = 0; i < tiles.length; i++) {
@@ -371,11 +371,7 @@ runeos.ui.tilemap.Tilemap.prototype.layout = function() {
         bottom = Math.max(bottom, tile.y + tile.height);
     }
     this.height = bottom;
-    this.m_layoutState.columns = this.columns;
-    this.m_layoutState.padding = this.padding;
-    this.m_layoutState.priorities = tiles.map(function(tile) {
-        return tile.priority;
-    });
+    this.m_recordLayout();
     if (this.m_owner) this.m_owner.refresh(false);
 };
 
@@ -455,8 +451,32 @@ runeos.ui.tilemap.Tilemap.prototype.dispose = function() {
  */
 runeos.ui.tilemap.Tilemap.prototype.m_construct = function() {
     this.m_validateLayout();
-    this.width = this.columns * this.m_config.sizePx + (this.columns - 1) * this.padding;
+    this.width = this.m_getGridWidth();
     this.height = 0;
+};
+
+/**
+ * Measures the grid width including the gaps between columns.
+ *
+ * @returns {number} Width in logical pixels.
+ * @private
+ */
+runeos.ui.tilemap.Tilemap.prototype.m_getGridWidth = function() {
+    return this.columns * this.m_config.sizePx + (this.columns - 1) * this.padding;
+};
+
+/**
+ * Records the geometry inputs used to detect subsequent layout changes.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.tilemap.Tilemap.prototype.m_recordLayout = function() {
+    this.m_layoutState.columns = this.columns;
+    this.m_layoutState.padding = this.padding;
+    this.m_layoutState.priorities = this.m_tiles.map(function(tile) {
+        return tile.priority;
+    });
 };
 
 /**
