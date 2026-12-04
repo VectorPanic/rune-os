@@ -650,16 +650,26 @@ runeos.ui.tilemap.TileLabels.prototype.m_getDetailOpacity = function() {
  */
 runeos.ui.tilemap.TileLabels.prototype.m_updateDescription = function(padding, width, bottom) {
     var field = this.m_descriptionField;
-    var parts = this.description ? [this.description] : [];
-    this.m_modeFields.forEach(function(mode) {
-        if (mode.text && !mode.visible) parts.push(mode.text);
-    });
-    field.text = parts.join(" · ");
+    field.text = this.m_getDescriptionText();
     field.visible = this.selected && Boolean(field.text);
     field.color = this.m_titleField.color;
     field.x = padding;
     field.y = bottom - field.height;
     field.width = width;
+};
+
+/**
+ * Combines the description with modes that did not fit in the badge row.
+ *
+ * @returns {string} Supporting text for the selected tile.
+ * @private
+ */
+runeos.ui.tilemap.TileLabels.prototype.m_getDescriptionText = function() {
+    var parts = this.description ? [this.description] : [];
+    this.m_modeFields.forEach(function(mode) {
+        if (mode.text && !mode.visible) parts.push(mode.text);
+    });
+    return parts.join(" · ");
 };
 
 /**
