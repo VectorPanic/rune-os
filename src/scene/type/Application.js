@@ -474,8 +474,8 @@ runeos.scene.Application.prototype.m_bindEvents = function() {
     this.m_exitBound = true;
     this.m_events.add(window, "keydown", this.m_onKeyDown.bind(this), true);
     this.m_events.add(window, "keyup", this.m_onKeyUp.bind(this), true);
-    this.m_events.add(window, "blur", this.m_onBlur.bind(this));
-    this.m_events.add(window, "focus", this.m_onFocus.bind(this));
+    this.m_events.add(window, "blur", this.m_setExitFocus.bind(this, false));
+    this.m_events.add(window, "focus", this.m_setExitFocus.bind(this, true));
 };
 
 /**
@@ -524,24 +524,15 @@ runeos.scene.Application.prototype.m_consumeEscape = function(event) {
 };
 
 /**
- * Suspends exit input and clears held shortcuts when the window loses focus.
+ * Updates shortcut focus and clears hold progress across the focus change.
+ *
+ * @param {boolean} focused Whether the window can sample exit shortcuts.
  *
  * @returns {undefined}
  * @private
  */
-runeos.scene.Application.prototype.m_onBlur = function() {
-    this.m_gamepadFocused = false;
-    this.m_resetExitHolds();
-};
-
-/**
- * Resumes exit input with fresh hold timing when the window regains focus.
- *
- * @returns {undefined}
- * @private
- */
-runeos.scene.Application.prototype.m_onFocus = function() {
-    this.m_gamepadFocused = true;
+runeos.scene.Application.prototype.m_setExitFocus = function(focused) {
+    this.m_gamepadFocused = focused;
     this.m_resetExitHolds();
 };
 
