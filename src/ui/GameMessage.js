@@ -126,27 +126,11 @@ runeos.ui.GameMessage.prototype.restore = function() {
 runeos.ui.GameMessage.prototype.render = function(canvas, opacity) {
     if (!this.m_text || canvas.width <= 0 || canvas.height <= 0) return;
     var scale = canvas.height / runeos.display.Screen.DEFAULT_HEIGHT;
-    if (!this.m_note || this.m_scale !== scale) this.m_construct(canvas, scale);
-    var note = this.m_note;
-    note.setViewport(canvas.width / scale, runeos.display.Screen.DEFAULT_HEIGHT, canvas);
-    note.alpha = this.m_config.backgroundOpacity * (opacity === undefined ? 1 : opacity);
-    if (!this.m_region.capture(canvas, {
-        x: note.x * scale - 1, y: note.y * scale - 1,
-        width: note.width * scale + 2, height: note.height * scale + 2
-    })) return;
-    var context = canvas["context"];
-    context.save();
-    try {
-        context.setTransform(scale, 0, 0, scale, 0, 0);
-        context.globalAlpha = 1;
-        context.globalCompositeOperation = "source-over";
-        context.filter = "none";
-        context.shadowColor = "transparent";
-        context.shadowBlur = 0;
-        note.drawTo(canvas);
-    } finally {
-        context.restore();
-    }
+    if (!this.m_note || this.m_scale !== scale) this.m_buildNotification(canvas, scale);
+
+    this.m_note.setViewport(canvas.width / scale, runeos.display.Screen.DEFAULT_HEIGHT, canvas);
+    this.m_note.alpha = this.m_config.backgroundOpacity * (opacity === undefined ? 1 : opacity);
+    if (this.m_captureRegion(canvas, scale)) this.m_drawNotification(canvas, scale);
 };
 
 /**
@@ -167,6 +151,50 @@ runeos.ui.GameMessage.prototype.dispose = function() {
 //------------------------------------------------------------------------------
 
 /**
+ * Saves the canvas pixels behind the laid-out notification.
+ *
+ * @param {runeos.display.Canvas} canvas Shared output.
+ * @param {number} scale Physical pixels per logical OS pixel.
+ *
+ * @returns {boolean} Whether the region was captured.
+ * @private
+ */
+runeos.ui.GameMessage.prototype.m_captureRegion = function(canvas, scale) {
+    var note = this.m_note;
+    return this.m_region.capture(canvas, {
+        x: note.x * scale - 1,
+        y: note.y * scale - 1,
+        width: note.width * scale + 2,
+        height: note.height * scale + 2
+    });
+};
+
+/**
+ * Draws the notification using temporary canvas settings.
+ *
+ * @param {runeos.display.Canvas} canvas Shared output.
+ * @param {number} scale Physical pixels per logical OS pixel.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.GameMessage.prototype.m_drawNotification = function(canvas, scale) {
+    var context = canvas["context"];
+    context.save();
+    try {
+        context.setTransform(scale, 0, 0, scale, 0, 0);
+        context.globalAlpha = 1;
+        context.globalCompositeOperation = "source-over";
+        context.filter = "none";
+        context.shadowColor = "transparent";
+        context.shadowBlur = 0;
+        this.m_note.drawTo(canvas);
+    } finally {
+        context.restore();
+    }
+};
+
+/**
  * Constructs a readable notification for the current resolution.
  *
  * @param {runeos.display.Canvas} canvas Shared output.
@@ -175,7 +203,7 @@ runeos.ui.GameMessage.prototype.dispose = function() {
  * @returns {undefined}
  * @private
  */
-runeos.ui.GameMessage.prototype.m_construct = function(canvas, scale) {
+runeos.ui.GameMessage.prototype.m_buildNotification = function(canvas, scale) {
     if (this.m_region) this.m_region.dispose();
     if (this.m_note) this.m_note.dispose();
     this.m_scale = scale;
