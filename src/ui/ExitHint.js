@@ -98,9 +98,8 @@ runeos.ui.ExitHint.prototype.restore = function() {
  */
 runeos.ui.ExitHint.prototype.update = function(step, dismiss) {
     if (!this.m_message || !this.m_message["visible"]) return;
-    var config = this.m_config;
     if (typeof step === "number" && isFinite(step)) this.m_elapsed += Math.max(0, step);
-    if (this.m_elapsed >= config.fadeInMs + config.exitHintHoldMs + config.fadeOutMs || dismiss) {
+    if (this.m_elapsed >= this.m_getDuration() || dismiss) {
         this.dispose();
     }
 };
@@ -120,10 +119,7 @@ runeos.ui.ExitHint.prototype.render = function(canvas) {
         this.m_message = new runeos.ui.GameMessage(config, this.m_bodySize);
         this.m_message.show(config.exitHint);
     }
-    var end = config.fadeInMs + config.exitHintHoldMs + config.fadeOutMs;
-    var opacity = Math.max(0, Math.min(1, this.m_elapsed / Math.max(1, config.fadeInMs),
-        (end - this.m_elapsed) / Math.max(1, config.fadeOutMs)));
-    this.m_message.render(canvas, opacity);
+    this.m_message.render(canvas, this.m_getOpacity());
 };
 
 /**
@@ -135,4 +131,32 @@ runeos.ui.ExitHint.prototype.dispose = function() {
     if (this.m_message) this.m_message.dispose();
     this.m_message = null;
     this.m_elapsed = -1;
+};
+
+//------------------------------------------------------------------------------
+// Private prototype methods
+//------------------------------------------------------------------------------
+
+/**
+ * Returns the full reminder duration, including both fades.
+ *
+ * @returns {number} Duration in milliseconds.
+ * @private
+ */
+runeos.ui.ExitHint.prototype.m_getDuration = function() {
+    var config = this.m_config;
+    return config.fadeInMs + config.exitHintHoldMs + config.fadeOutMs;
+};
+
+/**
+ * Computes opacity at the current point in the reminder's timeline.
+ *
+ * @returns {number} Opacity between zero and one.
+ * @private
+ */
+runeos.ui.ExitHint.prototype.m_getOpacity = function() {
+    var config = this.m_config;
+    var fadeIn = this.m_elapsed / Math.max(1, config.fadeInMs);
+    var fadeOut = (this.m_getDuration() - this.m_elapsed) / Math.max(1, config.fadeOutMs);
+    return Math.max(0, Math.min(1, fadeIn, fadeOut));
 };
