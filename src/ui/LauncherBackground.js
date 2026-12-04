@@ -156,12 +156,7 @@ runeos.ui.LauncherBackground.prototype.renderTo = function(canvas, offsetX, offs
     context.save();
     try {
         context.translate(this.x + (offsetX || 0), this.y + (offsetY || 0));
-        context.globalCompositeOperation = "source-over";
-        var alpha = context.globalAlpha * this.alpha;
-        context.globalAlpha = alpha * this.m_config.fieldOpacity;
-        this.m_renderFields(context);
-        context.globalAlpha = alpha;
-        if (this.showGrid) this.m_renderGrid(context);
+        this.m_compositeBackground(context);
     } finally {
         context.restore();
     }
@@ -195,7 +190,23 @@ runeos.ui.LauncherBackground.prototype.dispose = function() {
 runeos.ui.LauncherBackground.prototype.m_construct = function(options) {
     this.width = options.width === undefined ? runeos.display.Screen.DEFAULT_WIDTH : options.width;
     this.height = options.height === undefined ? runeos.display.Screen.DEFAULT_HEIGHT : options.height;
+};
 
+/**
+ * Composites the glow and optional grid with their respective opacities.
+ *
+ * @param {CanvasRenderingContext2D} context Translated destination context.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.ui.LauncherBackground.prototype.m_compositeBackground = function(context) {
+    context.globalCompositeOperation = "source-over";
+    var alpha = context.globalAlpha * this.alpha;
+    context.globalAlpha = alpha * this.m_config.fieldOpacity;
+    this.m_renderFields(context);
+    context.globalAlpha = alpha;
+    if (this.showGrid) this.m_renderGrid(context);
 };
 
 /**
