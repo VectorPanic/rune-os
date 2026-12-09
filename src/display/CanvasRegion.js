@@ -75,19 +75,17 @@ Object.defineProperty(runeos.display.CanvasRegion.prototype, "captured", {
 runeos.display.CanvasRegion.prototype.capture = function(canvas, bounds) {
     if (this.m_disposed) return false;
     this.restore();
-    var x = Math.max(0, Math.floor(bounds.x));
-    var y = Math.max(0, Math.floor(bounds.y));
-    var width = Math.min(canvas.width, Math.ceil(bounds.x + bounds.width)) - x;
-    var height = Math.min(canvas.height, Math.ceil(bounds.y + bounds.height)) - y;
-    if (width <= 0 || height <= 0) return false;
+    var region = this.m_clipBounds(canvas, bounds);
+    if (!region) return false;
+
     try {
-        var pixels = canvas["context"].getImageData(x, y, width, height);
+        var pixels = canvas["context"].getImageData(region.x, region.y, region.width, region.height);
         this.m_saved = {
             canvas: canvas,
             width: canvas.width,
             height: canvas.height,
-            x: x,
-            y: y,
+            x: region.x,
+            y: region.y,
             pixels: pixels
         };
         return true;
@@ -126,4 +124,26 @@ runeos.display.CanvasRegion.prototype.discard = function() {
 runeos.display.CanvasRegion.prototype.dispose = function() {
     this.restore();
     this.m_disposed = true;
+};
+
+//------------------------------------------------------------------------------
+// Private prototype methods
+//------------------------------------------------------------------------------
+
+/**
+ * Rounds the bounds outward to whole pixels and clips them to the canvas.
+ *
+ * @param {runeos.display.Canvas} canvas Borrowed output.
+ * @param {Object} bounds Physical x, y, width and height.
+ *
+ * @returns {?{x: number, y: number, width: number, height: number}} Clipped bounds, or null for an empty region.
+ * @private
+ */
+runeos.display.CanvasRegion.prototype.m_clipBounds = function(canvas, bounds) {
+    var x = Math.max(0, Math.floor(bounds.x));
+    var y = Math.max(0, Math.floor(bounds.y));
+    var width = Math.min(canvas.width, Math.ceil(bounds.x + bounds.width)) - x;
+    var height = Math.min(canvas.height, Math.ceil(bounds.y + bounds.height)) - y;
+    if (width <= 0 || height <= 0) return null;
+    return {x: x, y: y, width: width, height: height};
 };
