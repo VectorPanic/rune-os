@@ -319,7 +319,7 @@ runeos.library.ScreensaverLibrary.prototype.m_readDefinitions = function(generat
     var library = this;
     if (this.m_listFolders) {
         var folders = new runeos.library.ContentFolders(this.m_listFolders, function(url) {
-            return library.m_read(url);
+            return library.m_files.readJson(url);
         }, this.m_root, {
             directory: "screensaver",
             prefix: "screensaver"
@@ -331,22 +331,9 @@ runeos.library.ScreensaverLibrary.prototype.m_readDefinitions = function(generat
             };
         });
     }
-    return this.m_read(this.m_url).catch(function(error) {
+    return this.m_files.readJson(this.m_url).catch(function(error) {
         // A missing legacy document represents an empty screensaver library.
         if (error.status === 404 || (error.code === "NETWORK" && /^file:/i.test(library.m_url))) return {screensavers: []};
         throw error;
     });
-};
-
-/**
- * Reads one JSON document through the shared local/remote transport.
- *
- * @param {string} url Metadata URL.
- *
- * @returns {Promise.<Object>} Parsed metadata.
- * @private
- */
-runeos.library.ScreensaverLibrary.prototype.m_read = function(url) {
-    var files = this.m_files;
-    return new Promise(function(resolve, reject) { files.json(url, resolve, reject); });
 };

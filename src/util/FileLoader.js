@@ -128,6 +128,20 @@ runeos.util.FileLoader.prototype.json = function(url, onLoad, onError) {
 };
 
 /**
+ * Reads JSON through the same transport for promise-based callers.
+ *
+ * @param {string} url Resource path or URL.
+ *
+ * @returns {Promise.<Object>} Parsed JSON document.
+ */
+runeos.util.FileLoader.prototype.readJson = function(url) {
+    var loader = this;
+    return new Promise(function(resolve, reject) {
+        loader.json(url, resolve, reject);
+    });
+};
+
+/**
  * Reads binary bytes for future package or asset preparation.
  *
  * @param {string} url Resource path or URL.

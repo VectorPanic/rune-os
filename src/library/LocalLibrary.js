@@ -213,7 +213,7 @@ runeos.library.LocalLibrary.prototype.loadCatalog = function(force, strict) {
     this.m_cancelRequests();
     var generation = this.m_generation;
     var library = this;
-    this.m_pending = Promise.all([this.m_readGames(generation), this.m_read(this.categoriesUrl), this.m_read(this.tagsUrl)]).then(function(documents) {
+    this.m_pending = Promise.all([this.m_readGames(generation), this.m_files.readJson(this.categoriesUrl), this.m_files.readJson(this.tagsUrl)]).then(function(documents) {
         return library.m_prepareCatalog(documents, generation, strict);
     }).catch(function(error) {
         if (generation === library.m_generation) library.m_cancelRequests();
@@ -511,21 +511,6 @@ runeos.library.LocalLibrary.prototype.m_assertCurrent = function(generation) {
 };
 
 /**
- * Reads and parses one JSON document with timeout and cancellation.
- *
- * @param {string} url Local document URL.
- *
- * @returns {Promise.<Object>}
- * @private
- */
-runeos.library.LocalLibrary.prototype.m_read = function(url) {
-    var files = this.m_files;
-    return new Promise(function(resolve, reject) {
-        files.json(url, resolve, reject);
-    });
-};
-
-/**
  * Invalidates pending results and aborts outstanding catalog requests.
  *
  * @returns {undefined}
@@ -587,10 +572,10 @@ runeos.library.LocalLibrary.prototype.m_resolvePath = function(value) {
  * @private
  */
 runeos.library.LocalLibrary.prototype.m_readGames = function(generation) {
-    if (!this.m_listGameFolders) return this.m_read(this.gamesUrl);
+    if (!this.m_listGameFolders) return this.m_files.readJson(this.gamesUrl);
     var library = this;
     var folders = new runeos.library.ContentFolders(this.m_listGameFolders, function(url) {
-        return library.m_read(url);
+        return library.m_files.readJson(url);
     }, this.m_rootUrl, {
         directory: "games",
         prefix: "game",
