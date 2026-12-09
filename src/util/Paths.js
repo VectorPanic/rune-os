@@ -50,6 +50,25 @@ runeos.util.Paths.resolve = function(value, base) {
 };
 
 /**
+ * Resolves a path from content metadata, preserving blank or non-string values
+ * for record validation and returning null when URL resolution fails.
+ *
+ * @param {*} value Catalog path.
+ * @param {string} root Content library root.
+ *
+ * @returns {*} Resolved URL or value for record-level validation.
+ */
+runeos.util.Paths.resolveMetadata = function(value, root) {
+    if (typeof value !== "string" || !value.trim()) return value;
+
+    try {
+        return runeos.util.Paths.resolve(value, root);
+    } catch (error) {
+        return null;
+    }
+};
+
+/**
  * Normalizes a directory root and preserves its trailing slash.
  *
  * @param {string} value Directory URL.

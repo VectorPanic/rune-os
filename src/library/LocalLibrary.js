@@ -539,28 +539,11 @@ runeos.library.LocalLibrary.prototype.m_resolveGames = function(document) {
         if (!game || typeof game !== "object") return game;
         var copy = {};
         Object.keys(game || {}).forEach(function(key) { copy[key] = game[key]; });
-        copy.binary = library.m_resolvePath(game.binary);
-        copy.image = library.m_resolvePath(game.image);
+        copy.binary = runeos.util.Paths.resolveMetadata(game.binary, library.m_rootUrl);
+        copy.image = runeos.util.Paths.resolveMetadata(game.image, library.m_rootUrl);
         return copy;
     });
     return resolved;
-};
-
-/**
- * Normalizes a content URL using the library root.
- *
- * @param {*} value Catalog path.
- *
- * @returns {*} Resolved path, or invalid input for record-level validation.
- * @private
- */
-runeos.library.LocalLibrary.prototype.m_resolvePath = function(value) {
-    if (typeof value !== "string" || !value.trim()) return value;
-    try {
-        return runeos.util.Paths.resolve(value, this.m_rootUrl);
-    } catch (error) {
-        return null;
-    }
 };
 
 /**

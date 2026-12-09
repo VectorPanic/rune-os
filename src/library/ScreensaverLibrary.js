@@ -275,9 +275,8 @@ runeos.library.ScreensaverLibrary.prototype.m_resolve = function(item) {
     if (!item || typeof item !== "object") return item;
     var copy = {};
     Object.keys(item).forEach(function(key) { copy[key] = item[key]; });
-    if (typeof copy.binary === "string" && copy.binary.trim()) {
-        try { copy.binary = runeos.util.Paths.resolve(copy.binary, this.m_root); }
-        catch (error) { copy.binary = null; }
+    if (copy.binary !== undefined) {
+        copy.binary = runeos.util.Paths.resolveMetadata(copy.binary, this.m_root);
     }
     return copy;
 };
