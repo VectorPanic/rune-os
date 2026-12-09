@@ -239,7 +239,7 @@ runeos.scene.Screensaver.prototype.render = function(canvas) {
     if (this.m_waking && !this.m_credits) return;
     if (runeos.instance.screenFade && this.m_arrivalElapsed < this.m_arrivalDelay) return;
     if (this.m_isFinished() || !this.m_app || !this.m_creditsText || !this.m_creditsConfig.enabled ||
-        this.m_creditsElapsed >= this.m_creditsConfig.fadeInMs + this.m_creditsConfig.holdMs + this.m_creditsConfig.fadeOutMs) return;
+        this.m_creditsElapsed >= this.m_getCreditsDuration()) return;
     this.m_renderCredits(canvas);
 };
 
@@ -392,7 +392,7 @@ runeos.scene.Screensaver.prototype.m_updateCredits = function(step) {
     if (!this.m_credits || typeof step !== "number" || !isFinite(step) || step <= 0) return;
     var config = this.m_creditsConfig;
     var holdEnd = config.fadeInMs + config.holdMs;
-    var end = holdEnd + config.fadeOutMs;
+    var end = this.m_getCreditsDuration();
     var target = Math.min(this.m_creditsElapsed + step, end);
     var boundaries = [config.fadeInMs, holdEnd, end];
     for (var i = 0; i < boundaries.length; i++) {
@@ -405,6 +405,17 @@ runeos.scene.Screensaver.prototype.m_updateCredits = function(step) {
         }
     }
     if (this.m_creditsElapsed >= end) this.m_releaseCredits();
+};
+
+/**
+ * Returns the full attribution duration, including both fades.
+ *
+ * @returns {number} Duration in milliseconds.
+ * @private
+ */
+runeos.scene.Screensaver.prototype.m_getCreditsDuration = function() {
+    var config = this.m_creditsConfig;
+    return config.fadeInMs + config.holdMs + config.fadeOutMs;
 };
 
 /**
