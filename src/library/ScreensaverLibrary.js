@@ -317,13 +317,12 @@ runeos.library.ScreensaverLibrary.prototype.m_assertCurrent = function(generatio
 runeos.library.ScreensaverLibrary.prototype.m_readDefinitions = function(generation) {
     var library = this;
     if (this.m_listFolders) {
-        var folders = new runeos.library.ContentFolders(this.m_listFolders, function(url) {
-            return library.m_files.readJson(url);
-        }, this.m_root, {
+        var folders = new runeos.library.ContentFolders(this.m_listFolders,
+            this.m_files.readJson.bind(this.m_files), this.m_root, {
             directory: "screensaver",
             prefix: "screensaver"
         });
-        return folders.load(function() { library.m_assertCurrent(generation); }).then(function(document) {
+        return folders.load(this.m_assertCurrent.bind(this, generation)).then(function(document) {
             return {
                 screensavers: document.items,
                 errors: document.errors

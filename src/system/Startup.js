@@ -135,9 +135,7 @@ runeos.system.Startup.m_prepareHighscores = function(options, environment) {
 runeos.system.Startup.m_loadConfig = function(root) {
     var url = runeos.util.Paths.resolve("config.json", runeos.util.Paths.root(root));
     var files = new runeos.util.FileLoader({config: runeos.system.Config.DEFAULTS.loading});
-    return new Promise(function(resolve, reject) {
-        files.json(url, resolve, reject);
-    }).then(function(document) {
+    return files.readJson(url).then(function(document) {
         return new runeos.system.Config(document);
     }).catch(function(error) {
         if (error.status !== 404) {

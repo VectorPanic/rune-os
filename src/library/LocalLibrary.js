@@ -587,15 +587,13 @@ runeos.library.LocalLibrary.prototype.m_resolveGames = function(document) {
  */
 runeos.library.LocalLibrary.prototype.m_readGames = function(generation) {
     if (!this.m_listGameFolders) return this.m_files.readJson(this.gamesUrl);
-    var library = this;
-    var folders = new runeos.library.ContentFolders(this.m_listGameFolders, function(url) {
-        return library.m_files.readJson(url);
-    }, this.m_rootUrl, {
+    var folders = new runeos.library.ContentFolders(this.m_listGameFolders,
+        this.m_files.readJson.bind(this.m_files), this.m_rootUrl, {
         directory: "games",
         prefix: "game",
         image: true
     });
-    return folders.load(function() { library.m_assertCurrent(generation); }).then(function(document) {
+    return folders.load(this.m_assertCurrent.bind(this, generation)).then(function(document) {
         return {
             games: document.items,
             errors: document.errors
