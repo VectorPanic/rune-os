@@ -251,6 +251,22 @@ runeos.util.FileLoader.prototype.m_load = function(url, type, onLoad, onError) {
         onError(this.m_error(url, "REQUEST", error.message));
         return null;
     }
+    return this.m_startRequest(request, url, type, onLoad, onError);
+};
+
+/**
+ * Registers an XHR before sending it so synchronous events can settle it.
+ *
+ * @param {!XMLHttpRequest} request Native request.
+ * @param {string} url Resolved resource URL.
+ * @param {string} type Response mode.
+ * @param {Function} onLoad Completion callback.
+ * @param {Function} onError Failure callback.
+ *
+ * @returns {!XMLHttpRequest} Request handle for cancellation.
+ * @private
+ */
+runeos.util.FileLoader.prototype.m_startRequest = function(request, url, type, onLoad, onError) {
     var entry = {
         request: request,
         url: url,
