@@ -258,20 +258,9 @@ runeos.library.LocalLibrary.prototype.prepareGame = function(gameId) {
     if (game.installed === false) {
         return Promise.reject(this.m_createLaunchError(this.installations[gameId], "Game is not installed: " + game.name));
     }
-    var library = this;
     var generation = this.m_generation;
-    return this.m_inspector.check(game, false).then(function(report) {
-        library.m_assertCurrent(generation);
-        if (!report.installed) {
-            library.m_storeInspection(/**
-                 * The registered definition was checked before starting inspection.
-                 * @type {!runeos.catalog.GameRegistry.Definition}
-                 */ (game), report);
-            library.errors = library.errors.concat(report.errors);
-            throw library.m_createLaunchError(report, "Game is not installed: " + game.name);
-        }
-        return game.binary;
-    });
+    return this.m_inspector.check(game, false)
+        .then(this.m_finishGamePreparation.bind(this, game, generation));
 };
 
 /**
@@ -488,6 +477,26 @@ runeos.library.LocalLibrary.prototype.m_publishInspections = function(games, rep
     this.installations = Object.create(null);
     var library = this;
     games.forEach(function(game, index) { library.m_storeInspection(game, reports[index]); });
+};
+
+/**
+ * Applies a current inspection result and returns the launchable bundle URL.
+ *
+ * @param {!runeos.catalog.GameRegistry.Definition} game Registered game.
+ * @param {number} generation Catalog generation captured at inspection start.
+ * @param {Object} report Fresh installation report.
+ *
+ * @returns {string} Bundle URL.
+ * @private
+ */
+runeos.library.LocalLibrary.prototype.m_finishGamePreparation = function(game, generation, report) {
+    this.m_assertCurrent(generation);
+    if (!report.installed) {
+        this.m_storeInspection(game, report);
+        this.errors = this.errors.concat(report.errors);
+        throw this.m_createLaunchError(report, "Game is not installed: " + game.name);
+    }
+    return game.binary;
 };
 
 /**
