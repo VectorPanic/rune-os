@@ -78,16 +78,7 @@ runeos.library.ContentFolders.prototype.load = function(assertCurrent) {
         assertCurrent();
         if (!Array.isArray(names)) throw Error("Invalid content directory listing.");
         return names.reduce(function(pending, name) {
-            return pending.then(function() {
-                assertCurrent();
-                return reader.m_readItem(name).then(function(item) {
-                    assertCurrent();
-                    document.items.push(item);
-                }, function(error) {
-                    assertCurrent();
-                    document.errors.push(String(name) + ": " + error.message);
-                });
-            });
+            return pending.then(reader.m_collectItem.bind(reader, name, document, assertCurrent));
         }, Promise.resolve());
     }).then(function() {
         assertCurrent();
@@ -98,6 +89,27 @@ runeos.library.ContentFolders.prototype.load = function(assertCurrent) {
 //------------------------------------------------------------------------------
 // Private prototype methods
 //------------------------------------------------------------------------------
+
+/**
+ * Adds one directory's metadata or diagnostic to the discovery result.
+ *
+ * @param {string} name Directory entry.
+ * @param {Object} document Discovery result.
+ * @param {Function} assertCurrent Rejects cancelled work.
+ *
+ * @returns {Promise.<undefined>}
+ * @private
+ */
+runeos.library.ContentFolders.prototype.m_collectItem = function(name, document, assertCurrent) {
+    assertCurrent();
+    return this.m_readItem(name).then(function(item) {
+        assertCurrent();
+        document.items.push(item);
+    }, function(error) {
+        assertCurrent();
+        document.errors.push(String(name) + ": " + error.message);
+    });
+};
 
 /**
  * Resolves a single directory's metadata and conventional resource names.
