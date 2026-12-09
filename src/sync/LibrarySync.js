@@ -245,9 +245,7 @@ runeos.sync.LibrarySync.prototype.updateInLauncher = function(step, hasInput) {
         if (this.m_requested) this.m_prepareUpdate();
         return;
     }
-    if (this.m_state === "ready") this.m_publish();
-    else if (this.m_state === "refresh") this.m_refresh();
-    else this.m_prepareUpdate();
+    this.m_advanceLauncherPhase();
 };
 
 /**
@@ -316,6 +314,18 @@ runeos.sync.LibrarySync.prototype.dispose = function() {
  */
 runeos.sync.LibrarySync.prototype.m_canSync = function() {
     return !this.m_disposed && !!this.m_provider && this.m_config.enabled;
+};
+
+/**
+ * Advances synchronization once the launcher is quiet.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.sync.LibrarySync.prototype.m_advanceLauncherPhase = function() {
+    if (this.m_state === "ready") this.m_publish();
+    else if (this.m_state === "refresh") this.m_refresh();
+    else this.m_prepareUpdate();
 };
 
 /**
