@@ -337,17 +337,30 @@ runeos.launcher.CategoryTilemapManager.prototype.m_updateMap = function(map, gro
     map.name = category.name;
     map.description = category.description || "";
     map.columns = category.columns === undefined ? this.m_config.columns : category.columns;
-    var previous = Object.create(null);
-    for (var i = 0; i < map["length"]; i++) {
-        var tile = map.getTileAt(i);
-        previous[tile.gameId] = tile;
-    }
+    var tilesByGameId = this.m_indexTilesByGameId(map);
     var self = this;
     var tiles = group.rows.map(function(row) {
-        return self.m_updateTile(previous[row.gameId], row, group, memberships[row.gameId]);
+        return self.m_updateTile(tilesByGameId[row.gameId], row, group, memberships[row.gameId]);
     });
     map.setTiles(tiles);
     return map;
+};
+
+/**
+ * Indexes existing tiles so a category update can retain their instances.
+ *
+ * @param {!runeos.ui.tilemap.Tilemap} map Category map with its current tiles.
+ *
+ * @returns {!Object<string, !runeos.ui.tilemap.Tile>} Tiles keyed by game ID.
+ * @private
+ */
+runeos.launcher.CategoryTilemapManager.prototype.m_indexTilesByGameId = function(map) {
+    var tilesByGameId = Object.create(null);
+    for (var i = 0; i < map["length"]; i++) {
+        var tile = map.getTileAt(i);
+        tilesByGameId[tile.gameId] = tile;
+    }
+    return tilesByGameId;
 };
 
 /**
