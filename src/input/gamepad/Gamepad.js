@@ -612,22 +612,8 @@ runeos.input.Gamepad.prototype.update = function(state) {
     this.m_active = runeos.input.Gamepad.isActive(state, this.m_config);
     this.m_id = state.id || "";
     this.m_index = state.index;
-    var buttons = state.buttons || [];
-    var count = Math.max(buttons.length, this.m_buttons.length);
-    for (var i = 0; i < count; i++) {
-        this.m_previousButtons[i] = this.m_buttons[i] === true;
-        var button = buttons[i];
-        this.m_buttons[i] = runeos.input.Gamepad.isButtonPressed(button, this.m_config.buttonThreshold);
-        if (this.m_prime) this.m_previousButtons[i] = this.m_buttons[i];
-    }
-    var axes = state.axes || [];
-    var axis = this.m_config.navigationStick === "left" ? 0 : 2;
-    var x = typeof axes[axis] === "number" && isFinite(axes[axis]) ? axes[axis] : 0;
-    var y = typeof axes[axis + 1] === "number" && isFinite(axes[axis + 1]) ? axes[axis + 1] : 0;
-    this.m_sampleDirection(0, -x, 14);
-    this.m_sampleDirection(1, x, 15);
-    this.m_sampleDirection(2, -y, 12);
-    this.m_sampleDirection(3, y, 13);
+    this.m_sampleButtons(state.buttons || []);
+    this.m_sampleAxes(state.axes || []);
     this.m_prime = false;
 };
 
@@ -643,6 +629,42 @@ runeos.input.Gamepad.prototype.dispose = function() {
 //------------------------------------------------------------------------------
 // Private prototype methods
 //------------------------------------------------------------------------------
+
+/**
+ * Samples buttons and initializes their history on the first frame.
+ *
+ * @param {!Array<!GamepadButton>} buttons Browser button samples.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.input.Gamepad.prototype.m_sampleButtons = function(buttons) {
+    var count = Math.max(buttons.length, this.m_buttons.length);
+    for (var i = 0; i < count; i++) {
+        this.m_previousButtons[i] = this.m_buttons[i] === true;
+        var button = buttons[i];
+        this.m_buttons[i] = runeos.input.Gamepad.isButtonPressed(button, this.m_config.buttonThreshold);
+        if (this.m_prime) this.m_previousButtons[i] = this.m_buttons[i];
+    }
+};
+
+/**
+ * Samples navigation directions from the configured stick and D-pad.
+ *
+ * @param {!Array<number>} axes Browser axis samples.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.input.Gamepad.prototype.m_sampleAxes = function(axes) {
+    var axis = this.m_config.navigationStick === "left" ? 0 : 2;
+    var x = typeof axes[axis] === "number" && isFinite(axes[axis]) ? axes[axis] : 0;
+    var y = typeof axes[axis + 1] === "number" && isFinite(axes[axis + 1]) ? axes[axis + 1] : 0;
+    this.m_sampleDirection(0, -x, 14);
+    this.m_sampleDirection(1, x, 15);
+    this.m_sampleDirection(2, -y, 12);
+    this.m_sampleDirection(3, y, 13);
+};
 
 /**
  * Applies configured stick engagement and release hysteresis.
