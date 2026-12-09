@@ -474,9 +474,7 @@ runeos.sync.LibrarySync.prototype.m_completeOperation = function(operation, valu
         this.m_finishIgnored(operation);
         return;
     }
-    operation.complete();
-    complete(value);
-    this.m_operation = null;
+    this.m_settleOperation(operation, complete, value);
     this.m_error = null;
 };
 
@@ -495,8 +493,7 @@ runeos.sync.LibrarySync.prototype.m_failOperation = function(operation, state, e
         this.m_finishIgnored(operation);
         return;
     }
-    operation.complete();
-    this.m_operation = null;
+    this.m_settleOperation(operation);
     this.m_requested = false;
     this.m_error = error instanceof Error ? error : new Error(String(error));
     this.m_retry(state);
@@ -543,10 +540,28 @@ runeos.sync.LibrarySync.prototype.m_retry = function(state) {
  * @private
  */
 runeos.sync.LibrarySync.prototype.m_finishIgnored = function(operation) {
-    operation.complete();
-    if (operation !== this.m_operation) return;
-    this.m_operation = null;
+    if (!this.m_settleOperation(operation)) return;
     if (this.m_state === "pausing") this.m_state = this.m_update ? "available" : "idle";
+};
+
+/**
+ * Completes the operation and releases its slot after accepting the result.
+ * If the result handler throws, the failure handler still owns the same slot.
+ *
+ * @param {runeos.sync.SyncOperation} operation Settled provider operation.
+ * @param {Function} [accept] Handler for a successful result.
+ * @param {*} [value] Provider result.
+ *
+ * @returns {boolean} Whether the active slot was released.
+ * @private
+ */
+runeos.sync.LibrarySync.prototype.m_settleOperation = function(operation, accept, value) {
+    operation.complete();
+    if (accept) accept(value);
+    if (operation !== this.m_operation) return false;
+
+    this.m_operation = null;
+    return true;
 };
 
 /**
