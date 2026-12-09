@@ -148,12 +148,7 @@ runeos.library.ContentInspector.prototype.check = function(game, includeImage) {
     }).then(function() {
         inspector.m_assertActive(generation);
         if (!report.installed || includeImage === false) return report;
-        return inspector.m_checkImage(game.image).then(function(available) {
-            inspector.m_assertActive(generation);
-            report.imageAvailable = available;
-            if (!available) report.errors.push(game.name + ": missing or invalid Tile atlas: " + game.image);
-            return report;
-        });
+        return inspector.m_inspectAtlas(game, report, generation);
     });
 };
 
@@ -183,6 +178,25 @@ runeos.library.ContentInspector.prototype.dispose = function() {
 //------------------------------------------------------------------------------
 // Private prototype methods
 //------------------------------------------------------------------------------
+
+/**
+ * Adds optional atlas availability to the report without affecting launchability.
+ *
+ * @param {runeos.catalog.GameRegistry.Definition} game Validated game definition.
+ * @param {Object} report Inspection report for this game.
+ * @param {number} generation Inspection generation.
+ *
+ * @returns {Promise.<Object>} Report with the atlas result.
+ * @private
+ */
+runeos.library.ContentInspector.prototype.m_inspectAtlas = function(game, report, generation) {
+    return this.m_checkImage(game.image).then(function(available) {
+        this.m_assertActive(generation);
+        report.imageAvailable = available;
+        if (!available) report.errors.push(game.name + ": missing or invalid Tile atlas: " + game.image);
+        return report;
+    }.bind(this));
+};
 
 /**
  * Rejects stale work before publishing results or starting further requests.
