@@ -81,10 +81,11 @@ runeos.launcher.LibraryRefresh.prototype.refresh = function(force) {
     if (this.m_pending) return this.m_pending;
     if (!this.m_library) return Promise.resolve(null);
     var controller = this;
-    var operation = this.m_readRevision(force).then(function(revision) {
+    this.m_pending = this.m_readRevision(force).then(function(revision) {
         return controller.m_refreshRevision(revision, force);
+    }).finally(function() {
+        controller.m_pending = null;
     });
-    this.m_pending = this.m_finishRefresh(operation);
     return this.m_pending;
 };
 
@@ -128,26 +129,6 @@ runeos.launcher.LibraryRefresh.prototype.m_refreshRevision = function(revision, 
     return this.m_reload().then(function(catalog) {
         controller.m_revision = revision;
         return catalog;
-    });
-};
-
-/**
- * Releases the shared pending operation after success or failure, preserving
- * its result so callers can apply the catalog or present the original error.
- *
- * @param {Promise.<Object>} operation Revision check and optional content reload.
- *
- * @returns {Promise.<Object>} Settled refresh result.
- * @private
- */
-runeos.launcher.LibraryRefresh.prototype.m_finishRefresh = function(operation) {
-    var controller = this;
-    return operation.then(function(catalog) {
-        controller.m_pending = null;
-        return catalog;
-    }, function(error) {
-        controller.m_pending = null;
-        throw error;
     });
 };
 
