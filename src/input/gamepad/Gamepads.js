@@ -496,13 +496,7 @@ runeos.input.Gamepads.prototype.update = function() {
     var states = runeos.input.Gamepad.getStates();
     var count = Math.max(states.length, this.m_gamepads.length);
     for (var i = 0; i < count; i++) {
-        var state = states[i];
-        if (state && state.connected !== false) {
-            if (!this.m_gamepads[i]) this.m_gamepads[i] = new runeos.input.Gamepad({config: this.m_config});
-            this.m_gamepads[i].update(state);
-        } else if (this.m_gamepads[i]) {
-            this.m_gamepads[i].reset();
-        }
+        this.m_updateSlot(i, states[i]);
     }
 };
 
@@ -523,6 +517,29 @@ runeos.input.Gamepads.prototype.dispose = function() {
 //------------------------------------------------------------------------------
 // Private prototype methods
 //------------------------------------------------------------------------------
+
+/**
+ * Updates a connected controller or resets its slot after disconnection.
+ *
+ * @param {number} index Browser slot index.
+ * @param {(?Gamepad|undefined)} state Browser sample, absent for an empty slot.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.input.Gamepads.prototype.m_updateSlot = function(index, state) {
+    var gamepad = this.m_gamepads[index];
+    if (!state || state.connected === false) {
+        if (gamepad) gamepad.reset();
+        return;
+    }
+
+    if (!gamepad) {
+        gamepad = new runeos.input.Gamepad({config: this.m_config});
+        this.m_gamepads[index] = gamepad;
+    }
+    gamepad.update(state);
+};
 
 /**
  * Aggregates independent device results without merging their held states.
