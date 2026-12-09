@@ -346,19 +346,49 @@ runeos.media.Sounds.prototype.dispose = function() {
     this.m_disposed = true;
     this.m_enabled = false;
     this.m_events.dispose();
-    for (var i = 0; i < this.m_channels.length; i++) this.m_channels[i].dispose();
-    var names = Object.keys(this.m_assets);
-    for (var n = 0; n < names.length; n++) this.unload(names[n]);
-    if (this.m_context) {
-        var closing = this.m_context.close();
-        if (closing && typeof closing.catch === "function") closing.catch(function() {});
-        this.m_context = null;
-    }
+    this.m_disposeChannels();
+    this.m_unloadAssets();
+    this.m_closeContext();
 };
 
 //------------------------------------------------------------------------------
 // Private prototype methods
 //------------------------------------------------------------------------------
+
+/**
+ * Disposes each playback channel.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.media.Sounds.prototype.m_disposeChannels = function() {
+    for (var i = 0; i < this.m_channels.length; i++) this.m_channels[i].dispose();
+};
+
+/**
+ * Unloads registered assets, including pending loads.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.media.Sounds.prototype.m_unloadAssets = function() {
+    var names = Object.keys(this.m_assets);
+    for (var i = 0; i < names.length; i++) this.unload(names[i]);
+};
+
+/**
+ * Closes the native audio context if one was created.
+ *
+ * @returns {undefined}
+ * @private
+ */
+runeos.media.Sounds.prototype.m_closeContext = function() {
+    if (!this.m_context) return;
+
+    var closing = this.m_context.close();
+    if (closing && typeof closing.catch === "function") closing.catch(function() {});
+    this.m_context = null;
+};
 
 /**
  * Runs the initialization steps owned by this instance.
