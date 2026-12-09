@@ -177,6 +177,20 @@ runeos.library.LocalLibrary.prototype = Object.create(runeos.library.Library.pro
 runeos.library.LocalLibrary.prototype.constructor = runeos.library.LocalLibrary;
 
 //------------------------------------------------------------------------------
+// Private static types
+//------------------------------------------------------------------------------
+
+/**
+ * @typedef {{
+ *     games: ?Object,
+ *     categories: ?Object,
+ *     tags: ?Object
+ * }}
+ * @private
+ */
+runeos.library.LocalLibrary.CatalogDocuments;
+
+//------------------------------------------------------------------------------
 // Public static types
 //------------------------------------------------------------------------------
 
@@ -213,8 +227,16 @@ runeos.library.LocalLibrary.prototype.loadCatalog = function(force, strict) {
     this.m_cancelRequests();
     var generation = this.m_generation;
     var library = this;
-    this.m_pending = Promise.all([this.m_readGames(generation), this.m_files.readJson(this.categoriesUrl), this.m_files.readJson(this.tagsUrl)]).then(function(documents) {
-        return library.m_prepareCatalog(documents, generation, strict);
+    this.m_pending = Promise.all([
+        this.m_readGames(generation),
+        this.m_files.readJson(this.categoriesUrl),
+        this.m_files.readJson(this.tagsUrl)
+    ]).then(function(documents) {
+        return library.m_prepareCatalog({
+            games: documents[0],
+            categories: documents[1],
+            tags: documents[2]
+        }, generation, strict);
     }).catch(function(error) {
         if (generation === library.m_generation) library.m_cancelRequests();
         throw error;
@@ -362,7 +384,7 @@ runeos.library.LocalLibrary.prototype.m_resolveDocumentUrl = function(name, opti
 /**
  * Prepares a candidate without changing the active catalog.
  *
- * @param {Array.<!Object>} documents Games, categories and tags documents.
+ * @param {!runeos.library.LocalLibrary.CatalogDocuments} documents Loaded catalog documents.
  * @param {number} generation Catalog generation.
  * @param {boolean} [strict=false] Whether incomplete candidates must be rejected.
  *
@@ -379,32 +401,32 @@ runeos.library.LocalLibrary.prototype.m_prepareCatalog = function(documents, gen
  * Builds independent registries and resolves paths for a candidate catalog.
  * Invalid documents reject the candidate; invalid records remain diagnostics.
  *
- * @param {Array.<!Object>} documents Games, categories and tags documents.
+ * @param {!runeos.library.LocalLibrary.CatalogDocuments} documents Loaded catalog documents.
  *
  * @returns {Object} Validated catalog, registries and metadata diagnostics.
  * @private
  */
 runeos.library.LocalLibrary.prototype.m_validateCatalog = function(documents) {
-    if (!documents[0] || !Array.isArray(documents[0].games) ||
-        !documents[1] || !Array.isArray(documents[1].categories) ||
-        !documents[2] || !Array.isArray(documents[2].tags)) throw Error("Invalid catalog documents.");
-    var document = this.m_resolveGames(documents[0]);
+    if (!documents.games || !Array.isArray(documents.games.games) ||
+        !documents.categories || !Array.isArray(documents.categories.categories) ||
+        !documents.tags || !Array.isArray(documents.tags.tags)) throw Error("Invalid catalog documents.");
+    var document = this.m_resolveGames(documents.games);
     var tags = new runeos.catalog.TagRegistry();
-    if (tags.replace(documents[2]).length) throw Error("Invalid tags document: " + tags.errors.join("; "));
+    if (tags.replace(documents.tags).length) throw Error("Invalid tags document: " + tags.errors.join("; "));
     var categories = new runeos.catalog.CategoryRegistry(tags.ids, tags.baseIds);
-    categories.replace(documents[1]);
+    categories.replace(documents.categories);
     var games = new runeos.catalog.GameRegistry(tags.ids, tags.baseIds);
     games.replace(document);
     document.games = games.items;
     return {
         catalog: {
             games: document,
-            categories: documents[1],
-            tags: documents[2]
+            categories: documents.categories,
+            tags: documents.tags
         },
         games: games,
         categories: categories,
-        errors: (documents[0].errors || []).concat(categories.errors, games.errors)
+        errors: (documents.games.errors || []).concat(categories.errors, games.errors)
     };
 };
 
